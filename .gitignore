@@ -4,3 +4,4 @@
 .report.json
 **/*.zip
 .venv/
+/Paths
