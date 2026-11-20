@@ -78,6 +78,7 @@ Last checked: 2026-11-03.
 |---|---|---|---|---|---|---|---|---|
 | `TV/scene` | 0 `bbb_360p_48k.mp4` | MP4 | video + audio muxed (+ OD/BIFS) | 2 (explicit `#track_ID=201/101`) | audio: yes (32 B), video: no | video texture, Speaker | on / on | autoplay |
 | `TV/scene_ycbcr` | 0 `bbb_360p_48k.mp4` | MP4 | video + audio muxed (+ OD/BIFS) | 2 (explicit, YCbCr 4:2:0 texture) | audio: yes, video: no | video texture, Speaker | on / on | autoplay |
+| `TV/scene_ycbcr_44k` | 0 `bbb_360p_44k.mp4` | MP4 | video + audio muxed (+ OD/BIFS), audio AAC 44.1 kHz | 2 (explicit, YCbCr 4:2:0 texture) | audio: yes, video: no | video texture, Speaker (`targetSampleRate` 44100) | on / on | autoplay |
 | `video/scene-av-combined` | 0 `bbb_360p_48k.mp4` | MP4 | video + audio muxed (+ OD/BIFS) | 2 (explicit `#track_ID=201/101`) | audio: yes, video: no | video texture, Speaker | on / on | autoplay |
 | `video/scene-av-independant` | 0 `bbb.aac.mp4` | MP4 | audio | 1 (auto) | yes | Speaker | on / on | autoplay |
 | | 1 `bbb.avc.mp4` | MP4 | video | 1 (auto) | no | video texture | on / on | autoplay |
