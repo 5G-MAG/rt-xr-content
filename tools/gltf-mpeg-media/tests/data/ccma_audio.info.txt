@@ -1,0 +1,22 @@
+# Movie Info - 1 track - TimeScale 1000
+Duration 00:06:07.040
+Fragmented: no
+Major Brand isom - version 512 - compatible brands: isom iso2 mp41
+Created: UNKNOWN DATE
+
+Meta-Data Tags:
+	tool: Lavf61.7.100
+
+# Track 1 Info - ID 1 - TimeScale 48000
+Media Duration 00:06:07.061 
+Track has 1 edits: track duration is 00:06:07.040
+Track flags: Enabled In Movie
+Media Samples: 17206 - CFR 46.875000/sec
+Alternate Group ID 1
+Media Type: soun:mp4a
+	MPEG-4 Audio AAC LC (AOT=2 implicit) - 1 Channel(s) - SampleRate 48000
+	RFC6381 Codec Parameters: mp4a.40.2
+
+	All samples are sync
+	Max sample duration: 1024 / 48000
+

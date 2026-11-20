@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gltf-mpeg-media"
+version = "0.1.0"
+description = "Package MP4 / MPEG-DASH media into glTF scenes using the MPEG-I Scene Description extensions (ISO/IEC 23090-14)"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["click>=8"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+gltf-mpeg-media = "gltf_mpeg_media.cli:cli"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
