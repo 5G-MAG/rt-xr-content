@@ -209,7 +209,7 @@ class Packager:
     # -- audio ---------------------------------------------------------------
 
     def bind_audio(self, media_index, node, track=None, frame_samples=1024, header=True,
-                   sample_rate=None, attenuation="inverseDistance", attenuation_parameters=None,
+                   sample_rate=None, attenuation="linearDistance", attenuation_parameters=None,
                    reference_distance=1.0, pregain=None):
         """Create an MPEG_audio_spatial object source on `node` (name or index) fed by `media_index`."""
         node_index = node if isinstance(node, int) else G.find_by_name(self.gltf, "nodes", node)

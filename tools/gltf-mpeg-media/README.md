@@ -79,7 +79,7 @@ Use a JSON spec for several media items, several alternatives, or extra options:
       "bindings": [
         {"type": "video", "material": "Screen", "format": "RGB", "poster": "movie.png"},
         {"type": "audio", "node": "Speaker", "frameSamples": 1024,
-         "attenuation": "inverseDistance", "referenceDistance": 1.0}
+         "attenuation": "linearDistance", "referenceDistance": 1.0}
       ]
     }
   ]

@@ -78,7 +78,7 @@ def package(doc, spec, base_dir, out_dir, opts):
                 packager.bind_audio(index, b["node"], track=b.get("track"),
                                     frame_samples=b.get("frameSamples", 1024), header=b.get("header", True),
                                     sample_rate=b.get("sampleRate"),
-                                    attenuation=b.get("attenuation", "inverseDistance"),
+                                    attenuation=b.get("attenuation", "linearDistance"),
                                     attenuation_parameters=b.get("attenuationParameters"),
                                     reference_distance=b.get("referenceDistance", 1.0),
                                     pregain=b.get("pregain"))
@@ -149,7 +149,7 @@ def probe_cmd(location, mp4box, dash_profiles):
 @click.option("--node", help="Node receiving the MPEG_audio_spatial source")
 @click.option("--audio-track", type=int, help="Audio track index in the media (default: first audio track)")
 @click.option("--frame-samples", type=int, default=1024, show_default=True, help="Audio samples per buffer frame")
-@click.option("--attenuation", default="inverseDistance", show_default=True)
+@click.option("--attenuation", default="linearDistance", show_default=True)
 @click.option("--reference-distance", type=float, default=1.0, show_default=True)
 @click.option("--autoplay/--no-autoplay", default=True, show_default=True)
 @click.option("--loop/--no-loop", default=False, show_default=True)
