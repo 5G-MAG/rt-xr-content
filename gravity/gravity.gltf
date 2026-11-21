@@ -617,7 +617,7 @@
 			"count":1024,
 			"extensions":{
 				"MPEG_accessor_timed":{
-					"suggestedUpdateRate":46.875,
+					"suggestedUpdateRate":43.06640625,
 					"bufferView":1
 				}
 			},
@@ -666,7 +666,7 @@
 			"count":1024,
 			"extensions":{
 				"MPEG_accessor_timed":{
-					"suggestedUpdateRate":46.875,
+					"suggestedUpdateRate":43.06640625,
 					"bufferView":7
 				}
 			},
@@ -709,7 +709,7 @@
 			"count":1024,
 			"extensions":{
 				"MPEG_accessor_timed":{
-					"suggestedUpdateRate":46.875,
+					"suggestedUpdateRate":43.06640625,
 					"bufferView":12
 				}
 			},
