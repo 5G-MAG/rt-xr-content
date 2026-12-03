@@ -1,0 +1,49 @@
+{
+  "version": "2025",
+  "profile": "Main",
+  "level": 1,
+  "date": "2026-12-02",
+  "description": "hello_xr grab pulse: amplitude 0.5, shortest duration (XR_MIN_HAPTIC_DURATION)",
+  "timescale": 1000,
+  "avatars": [],
+  "perceptions": [
+    {
+      "id": 0,
+      "avatar_id": 0,
+      "description": "Grab pulse",
+      "perception_modality": "Vibrotactile",
+      "reference_devices": [],
+      "effect_library": [],
+      "channels": [
+        {
+          "id": 0,
+          "description": "Controller",
+          "gain": 1.0,
+          "mixing_coefficient": 1.0,
+          "body_part_mask": 0,
+          "bands": [
+            {
+              "band_type": "Transient",
+              "lower_frequency_limit": 65,
+              "upper_frequency_limit": 300,
+              "effects": [
+                {
+                  "effect_type": "Basis",
+                  "position": 0,
+                  "keyframes": [
+                    {
+                      "relative_position": 0,
+                      "amplitude_modulation": 0.5,
+                      "frequency_modulation": 90
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "syncs": []
+}
