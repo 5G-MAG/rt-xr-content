@@ -24,7 +24,7 @@
 				{
 					"alternatives":[
 						{
-							"mimeType":"audio/aac",
+							"mimeType":"audio/mp4",
 							"uri":"bbb.aac.mp4"
 						}
 					],
@@ -2169,6 +2169,7 @@
 			"count":230400,
 			"extensions":{
 				"MPEG_accessor_timed":{
+					"immutable":true,
 					"suggestedUpdateRate":24
 				}
 			},
@@ -2478,7 +2479,7 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8192,
+			"byteLength":4096,
 			"byteOffset":32,
 			"name":"MPEG_media.frame"
 		},
@@ -2910,7 +2911,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":8224,
+			"byteLength":8256,
 			"extensions":{
 				"MPEG_buffer_circular":{
 					"media":0
@@ -2919,7 +2920,7 @@
 			"name":"MPEG_media.frame.buffer"
 		},
 		{
-			"byteLength":921600,
+			"byteLength":1843200,
 			"extensions":{
 				"MPEG_buffer_circular":{
 					"media":1

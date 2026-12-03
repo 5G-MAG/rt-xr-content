@@ -1,0 +1,303 @@
+"""Build the MPEG-I Scene Description media chain (ISO/IEC 23090-14):
+
+    MPEG_media.media[m]
+      <- buffers[b]      MPEG_buffer_circular {media: m, tracks: [t], count}
+      <- bufferViews     [timed accessor header] + frame data, per buffer frame
+      <- accessors[a]    MPEG_accessor_timed {immutable, suggestedUpdateRate[, bufferView: header]}
+      <- textures[x]     MPEG_texture_video {accessor: a, width, height, format}
+       | nodes[n]        MPEG_audio_spatial.sources[] {accessors: [a], ...}
+"""
+
+import logging
+
+from . import gltf as G
+from .header import FLOAT, UNSIGNED_BYTE, element_size, header_size
+from .model import AUDIO, VIDEO, ProbeError
+
+DEFAULT_UPDATE_RATE = 25.0
+
+VIDEO_FORMATS = {
+    "RED": "SCALAR",
+    "GREEN": "SCALAR",
+    "BLUE": "SCALAR",
+    "DEPTH_COMPONENT": "SCALAR",
+    "RG": "VEC2",
+    "RGB": "VEC3",
+    "BGR": "VEC3",
+    "RGBA": "VEC4",
+    "BGRA": "VEC4",
+}
+
+TEXTURE_SLOTS = ("baseColorTexture", "emissiveTexture")
+
+LINEAR = 9729
+
+
+def _align(n, a=4):
+    return (n + a - 1) // a * a
+
+
+class Packager:
+    def __init__(self, gltf, count=2, required=False, normalized=False):
+        if count < 2:
+            raise ValueError("circular buffer count must be >= 2")
+        self.gltf = gltf
+        self.count = count
+        self.required = required
+        self.normalized = normalized
+        # media index -> list of MediaInfo (one per alternative)
+        self.media_info = {}
+
+    def _use(self, name):
+        G.use_extension(self.gltf, name, self.required)
+
+    # -- media ---------------------------------------------------------------
+
+    def add_media(self, alternatives, name=None, autoplay=True, loop=False, autoplay_group=None,
+                  start_time=None, start_time_offset=None, end_time_offset=None, controls=None):
+        if not alternatives:
+            raise ValueError("at least one alternative is required")
+        if autoplay and start_time is not None:
+            raise ValueError("startTime shall not be present when autoplay is true")
+        if autoplay_group is not None and not autoplay:
+            raise ValueError("autoplayGroup requires autoplay")
+        item = {}
+        if name:
+            item["name"] = name
+        for key, value in (("startTime", start_time), ("startTimeOffset", start_time_offset),
+                           ("endTimeOffset", end_time_offset), ("autoplayGroup", autoplay_group),
+                           ("controls", controls)):
+            if value is not None:
+                item[key] = value
+        item["autoplay"] = bool(autoplay)
+        item["loop"] = bool(loop)
+        item["alternatives"] = [a.to_alternative() for a in alternatives]
+
+        exts = self.gltf.setdefault("extensions", {})
+        media = exts.setdefault(G.MPEG_MEDIA, {}).setdefault("media", [])
+        media.append(item)
+        self._use(G.MPEG_MEDIA)
+        index = len(media) - 1
+        self.media_info[index] = list(alternatives)
+        return index
+
+    def _select_track(self, media_index, kind, track_index):
+        """Pick a track index valid in every alternative; return (index, [TrackInfo per alternative])."""
+        alternatives = self.media_info[media_index]
+        index, _ = alternatives[0].track(kind, track_index)
+        tracks = []
+        for alt in alternatives:
+            try:
+                _, t = alt.track(kind, index)
+            except ProbeError as e:
+                raise ProbeError(f"track {index} must be a {kind} track in every alternative: {e}")
+            tracks.append(t)
+        return index, tracks
+
+    # -- buffer / bufferView / accessor ---------------------------------------
+
+    def _timed_accessor(self, media_index, track_index, component_type, accessor_type, count,
+                        update_rate, with_header, label):
+        data_size = element_size(component_type, accessor_type) * count
+        hdr_size = header_size(component_type, accessor_type) if with_header else 0
+        data_offset = _align(hdr_size) if with_header else 0
+        frame_size = data_offset + data_size
+
+        buffer = G.append(self.gltf, "buffers", {
+            "name": f"{label}.buffer",
+            "byteLength": frame_size * self.count,
+            "extensions": {G.MPEG_BUFFER_CIRCULAR: {
+                "count": self.count,
+                "media": media_index,
+                "tracks": [track_index],
+            }},
+        })
+        self._use(G.MPEG_BUFFER_CIRCULAR)
+
+        timed = {"immutable": True, "suggestedUpdateRate": update_rate}
+        if with_header:
+            timed["bufferView"] = G.append(self.gltf, "bufferViews", {
+                "name": f"{label}.header",
+                "buffer": buffer,
+                "byteOffset": 0,
+                "byteLength": hdr_size,
+            })
+        data_view = G.append(self.gltf, "bufferViews", {
+            "name": f"{label}.frame",
+            "buffer": buffer,
+            "byteOffset": data_offset,
+            "byteLength": data_size,
+        })
+        accessor = G.append(self.gltf, "accessors", {
+            "name": label,
+            "bufferView": data_view,
+            "byteOffset": 0,
+            "componentType": component_type,
+            "normalized": self.normalized if component_type != FLOAT else False,
+            "count": count,
+            "type": accessor_type,
+            "extensions": {G.MPEG_ACCESSOR_TIMED: timed},
+        })
+        self._use(G.MPEG_ACCESSOR_TIMED)
+        return accessor
+
+    # -- video ---------------------------------------------------------------
+
+    def bind_video(self, media_index, material, track=None, slot="baseColorTexture", fmt="RGB",
+                   header=False, poster=None, width=None, height=None, fps=None):
+        """Create a video texture for `media_index` and assign it to `material` (name or index)."""
+        if fmt not in VIDEO_FORMATS:
+            raise ValueError(f"unsupported video format {fmt} (expected one of {', '.join(VIDEO_FORMATS)})")
+        if slot not in TEXTURE_SLOTS:
+            raise ValueError(f"unsupported texture slot {slot} (expected one of {', '.join(TEXTURE_SLOTS)})")
+        mat_index = material if isinstance(material, int) else G.find_by_name(self.gltf, "materials", material)
+        track_index, tracks = self._select_track(media_index, VIDEO, track)
+
+        # width / height are the maximum dimensions across alternatives
+        width = width or max((t.width or 0) for t in tracks)
+        height = height or max((t.height or 0) for t in tracks)
+        if not width or not height:
+            raise ProbeError("video width/height unknown, pass them explicitly")
+        rates = [t.fps for t in tracks if t.fps]
+        rate = fps or (max(rates) if rates else None)
+        if rate is None:
+            logging.warning(f"media {media_index}: frame rate unknown, using {DEFAULT_UPDATE_RATE}")
+            rate = DEFAULT_UPDATE_RATE
+
+        accessor_type = VIDEO_FORMATS[fmt]
+        label = f"{self._media_label(media_index)}.video"
+        accessor = self._timed_accessor(media_index, track_index, UNSIGNED_BYTE, accessor_type,
+                                        width * height, rate, header, label)
+
+        mat = self.gltf["materials"][mat_index]
+        holder = mat.setdefault("pbrMetallicRoughness", {}) if slot == "baseColorTexture" else mat
+        info = holder.get(slot, {})
+
+        # the existing texture's image and sampler stay as fallback for players without video support:
+        # reuse it in place when this slot is its only user, otherwise copy it
+        previous = info.get("index")
+        if previous is not None and self._texture_users(previous) == 1 \
+                and G.ext(self.gltf["textures"][previous], G.MPEG_TEXTURE_VIDEO) is None:
+            tex_index = previous
+            texture = self.gltf["textures"][previous]
+        else:
+            texture = {"name": label}
+            if previous is not None:
+                for key in ("sampler", "source"):
+                    if key in self.gltf["textures"][previous]:
+                        texture[key] = self.gltf["textures"][previous][key]
+            tex_index = G.append(self.gltf, "textures", texture)
+        if poster:
+            texture["source"] = G.append(self.gltf, "images", {"uri": poster, "mimeType": _image_mime(poster)})
+        if "sampler" not in texture:
+            texture["sampler"] = G.append(self.gltf, "samplers", {"magFilter": LINEAR, "minFilter": LINEAR})
+        G.set_ext(texture, G.MPEG_TEXTURE_VIDEO, {
+            "accessor": accessor,
+            "width": width,
+            "height": height,
+            "format": fmt,
+        })
+        self._use(G.MPEG_TEXTURE_VIDEO)
+
+        info = dict(info)
+        info["index"] = tex_index
+        holder[slot] = info
+        if slot == "emissiveTexture" and "emissiveFactor" not in mat:
+            mat["emissiveFactor"] = [1.0, 1.0, 1.0]
+        return tex_index
+
+    # -- audio ---------------------------------------------------------------
+
+    def bind_audio(self, media_index, node, track=None, frame_samples=1024, header=True,
+                   sample_rate=None, attenuation="linearDistance", attenuation_parameters=None,
+                   reference_distance=1.0, pregain=None):
+        """Create an MPEG_audio_spatial object source on `node` (name or index) fed by `media_index`."""
+        node_index = node if isinstance(node, int) else G.find_by_name(self.gltf, "nodes", node)
+        track_index, tracks = self._select_track(media_index, AUDIO, track)
+        rates = {t.sample_rate for t in tracks if t.sample_rate}
+        if sample_rate is None:
+            if len(rates) != 1:
+                raise ProbeError(f"media {media_index}: cannot determine a single audio sample rate "
+                                 f"({sorted(rates) or 'unknown'}), pass it explicitly")
+            sample_rate = rates.pop()
+        if any((t.channels or 1) > 1 for t in tracks):
+            logging.warning(f"media {media_index}: audio track has more than one channel, "
+                            f"MPEG_audio_spatial 'Object' sources are mono")
+
+        label = f"{self._media_label(media_index)}.audio"
+        accessor = self._timed_accessor(media_index, track_index, FLOAT, "SCALAR", frame_samples,
+                                        sample_rate / frame_samples, header, label)
+
+        source = {
+            "id": self._next_audio_source_id(),
+            "type": "Object",
+            "targetSampleRate": sample_rate,
+            "accessors": [accessor],
+            "attenuation": attenuation,
+            "referenceDistance": reference_distance,
+        }
+        if attenuation_parameters is not None:
+            source["attenuationParameters"] = list(attenuation_parameters)
+        if pregain is not None:
+            source["pregain"] = pregain
+
+        n = self.gltf["nodes"][node_index]
+        spatial = n.setdefault("extensions", {}).setdefault(G.MPEG_AUDIO_SPATIAL, {})
+        spatial.setdefault("sources", []).append(source)
+        self._use(G.MPEG_AUDIO_SPATIAL)
+        return source["id"]
+
+    def _texture_users(self, texture_index):
+        return sum(1 for c, k in G.references(self.gltf, "textures") if c[k] == texture_index)
+
+    def _next_audio_source_id(self):
+        ids = [s.get("id", -1) for a in G._audio_spatial_holders(self.gltf) for s in a.get("sources", [])]
+        return max(ids, default=-1) + 1
+
+    def _media_label(self, media_index):
+        item = self.gltf["extensions"][G.MPEG_MEDIA]["media"][media_index]
+        return item.get("name") or f"MPEG_media.media[{media_index}]"
+
+
+def _image_mime(uri):
+    lower = uri.lower()
+    if lower.endswith((".jpg", ".jpeg")):
+        return "image/jpeg"
+    if lower.endswith(".webp"):
+        return "image/webp"
+    return "image/png"
+
+
+def strip(gltf):
+    """Remove every MPEG media chain object, keeping fallback textures and other extensions."""
+    for key in ("nodes", "scenes", "cameras"):
+        for o in gltf.get(key, []):
+            spatial = G.ext(o, G.MPEG_AUDIO_SPATIAL)
+            if spatial is None:
+                continue
+            spatial.pop("sources", None)
+            if not spatial:
+                G.del_ext(o, G.MPEG_AUDIO_SPATIAL)
+
+    removed_textures = []
+    for i, tex in enumerate(gltf.get("textures", [])):
+        if G.ext(tex, G.MPEG_TEXTURE_VIDEO) is None:
+            continue
+        G.del_ext(tex, G.MPEG_TEXTURE_VIDEO)
+        if "source" not in tex:
+            removed_textures.append(i)
+    for i in removed_textures:
+        G.remove_texture_refs(gltf, i)
+    G.remove(gltf, "textures", removed_textures)
+
+    circular = {i for i, b in enumerate(gltf.get("buffers", [])) if G.ext(b, G.MPEG_BUFFER_CIRCULAR) is not None}
+    views = {i for i, v in enumerate(gltf.get("bufferViews", [])) if v.get("buffer") in circular}
+    accessors = {i for i, a in enumerate(gltf.get("accessors", []))
+                 if G.ext(a, G.MPEG_ACCESSOR_TIMED) is not None or a.get("bufferView") in views}
+    G.remove(gltf, "accessors", accessors)
+    G.remove(gltf, "bufferViews", views)
+    G.remove(gltf, "buffers", circular)
+
+    G.del_ext(gltf, G.MPEG_MEDIA)
+    G.prune_extension_lists(gltf, G.CHAIN_EXTENSIONS)
+    return gltf

@@ -1,0 +1,80 @@
+# Movie Info - 4 tracks - TimeScale 1000
+Duration 00:09:56.501
+Fragmented: no
+Progressive (moov before mdat)
+Major Brand mp42 - version 1 - compatible brands: isom iso2 avc1 mp41 mp42 3gp5
+Created: UNKNOWN DATE
+File has root IOD (98 bytes)
+Scene PL 0x01 - Graphics PL 0x01 - OD PL 0x01
+Visual PL: Not part of MPEG-4 Visual profiles (0xfe)
+Audio PL: AAC Profile @ Level 2 (0x29)
+
+Meta-Data Tags:
+	title: Big Buck Bunny - https://archive.org/details/BigBuckBunny_124
+	tool: Lavf58.29.100
+	comment: license:http://creativecommons.org/licenses/by/3.0/
+
+# Track 1 Info - ID 201 - TimeScale 12288
+Media Duration 00:09:56.458 
+Track has 1 edits: track duration is 00:09:56.459
+Track flags: Enabled In Movie
+Media Samples: 14315 - CFR 24/sec
+Visual Track layout: x=0 y=0 width=640 height=360
+Media Type: vide:avc1
+	Visual Sample Entry Info: width=640 height=360 (depth=24 bits)
+	MPEG-4 Config: Visual Stream - ObjectTypeIndication 0x21
+	AVC/H264 Video - Visual Size 640 x 360
+	AVC Info: 1 SPS - 1 PPS - Profile Baseline @ Level 3
+	NAL Unit length bits: 32
+	Pixel Aspect Ratio 1:1 - Indicated track size 640 x 360
+	Chroma format YUV 4:2:0 - Luma bit depth 8 - chroma bit depth 8
+	SPS#1 hash: CF6352ACB8C09907B45A2B26ED7E938CD20BB992
+	PPS#1 hash: 2C08A0DA1A57BFEC25C65F307E67A7C68AA0C097
+	Synchronized on stream 1
+	RFC6381 Codec Parameters: avc1.42C01E
+
+	Average GOP length: 87 samples
+	Max sample duration: 512 / 12288
+
+# Track 2 Info - ID 101 - TimeScale 48000
+Media Duration 00:09:56.522 
+Track has 1 edits: track duration is 00:09:56.501
+Track flags: Enabled In Movie
+Media Samples: 27962 - CFR 46.875000/sec
+Alternate Group ID 1
+Media Type: soun:mp4a
+	MPEG-4 Config: Audio Stream - ObjectTypeIndication 0x40
+	MPEG-4 Audio AAC LC (AOT=2 implicit) - 1 Channel(s) - SampleRate 48000
+	Synchronized on stream 1
+	RFC6381 Codec Parameters: mp4a.40.2
+
+	All samples are sync
+	Max sample duration: 1024 / 48000
+
+# Track 3 Info - ID 2 - TimeScale 1000
+Media Duration 00:00:01.000 
+Track is present in Root OD
+Track flags: Enabled
+Media Samples: 1 - CFR 1/sec
+Media Type: odsm:mp4s
+	MPEG-4 Config: ObjectDescriptor Stream - ObjectTypeIndication 0x01
+	Synchronized on stream 1
+	RFC6381 Codec Parameters: mp4s.01
+
+	All samples are sync
+	Max sample duration: 1000 / 1000
+
+# Track 4 Info - ID 1 - TimeScale 1000
+Media Duration 00:00:01.000 
+Track is present in Root OD
+Track flags: Enabled
+Media Samples: 1 - CFR 1/sec
+Media Type: sdsm:mp4s
+	MPEG-4 Config: SceneDescription Stream - ObjectTypeIndication 0x02
+	BIFS Scene description - Command stream
+	Self-synchronized
+	RFC6381 Codec Parameters: mp4s.02
+
+	All samples are sync
+	Max sample duration: 1000 / 1000
+

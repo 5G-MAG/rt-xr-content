@@ -35,7 +35,7 @@
 				{
 					"alternatives":[
 						{
-							"mimeType":"audio/aac",
+							"mimeType":"audio/mp4",
 							"uri":"ccma_aac_4800_mono_fltp.mp4"
 						}
 					],
@@ -54,7 +54,7 @@
 			"anchors":[
 				{
 					"trackable":0,
-					"requiresAnchoring":false
+					"requiresAnchoring":true
 				}
 			]
 		}
@@ -95,7 +95,7 @@
 							"accessors":[
 								5
 							],
-							"attenuation":"inverseDistance",
+							"attenuation":"linearDistance",
 							"attenuationParameters":[
 								340282346638528859811704183484516925440,
 								1
@@ -228,7 +228,8 @@
 			"count":2073600,
 			"extensions":{
 				"MPEG_accessor_timed":{
-					"suggestedUpdateRate":24
+					"immutable":true,
+					"suggestedUpdateRate":30
 				}
 			},
 			"name":"MPEG_texture_video.accessor",
@@ -284,7 +285,7 @@
 		},
 		{
 			"buffer":1,
-			"byteLength":8192,
+			"byteLength":4096,
 			"byteOffset":32,
 			"name":"MPEG_media.frame"
 		},
@@ -302,7 +303,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":8294400,
+			"byteLength":16588800,
 			"extensions":{
 				"MPEG_buffer_circular":{
 					"media":0
@@ -311,7 +312,7 @@
 			"name":"MPEG_media.frame.buffer"
 		},
 		{
-			"byteLength":8224,
+			"byteLength":8256,
 			"extensions":{
 				"MPEG_buffer_circular":{
 					"media":1
