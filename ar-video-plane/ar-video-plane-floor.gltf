@@ -284,7 +284,7 @@
 		},
 		{
 			"buffer":1,
-			"byteLength":8192,
+			"byteLength":4096,
 			"byteOffset":32,
 			"name":"MPEG_media.frame"
 		},
@@ -311,7 +311,7 @@
 			"name":"MPEG_media.frame.buffer"
 		},
 		{
-			"byteLength":16448,
+			"byteLength":8256,
 			"extensions":{
 				"MPEG_buffer_circular":{
 					"media":1
