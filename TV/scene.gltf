@@ -37,6 +37,7 @@
 							]
 						}
 					],
+					"controls":true,
 					"autoplay":true,
 					"loop":true
 				}

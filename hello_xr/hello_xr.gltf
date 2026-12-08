@@ -58,6 +58,7 @@
       "media": [
         {
           "name": "hello_xr grab pulse",
+          "controls": true,
           "autoplay": false,
           "loop": false,
           "alternatives": [
@@ -69,6 +70,7 @@
         },
         {
           "name": "hello_xr screen video",
+          "controls": true,
           "autoplay": false,
           "loop": true,
           "alternatives": [

@@ -27,6 +27,7 @@
 							"uri":"ccma_1080p30_avc_2000kbps.mp4"
 						}
 					],
+					"controls":true,
 					"autoplay":true,
 					"loop":true
 				},
@@ -37,6 +38,7 @@
 							"uri":"ccma_aac_4800_mono_fltp.mp4"
 						}
 					],
+					"controls":true,
 					"autoplay":true,
 					"loop":true
 				}

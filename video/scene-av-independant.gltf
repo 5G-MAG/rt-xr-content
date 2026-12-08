@@ -28,6 +28,7 @@
 							"uri":"bbb.aac.mp4"
 						}
 					],
+					"controls":true,
 					"autoplay":true,
 					"loop":true
 				},
@@ -38,6 +39,7 @@
 							"uri":"bbb.avc.mp4"
 						}
 					],
+					"controls":true,
 					"autoplay":true,
 					"loop":true
 				}

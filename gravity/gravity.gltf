@@ -31,6 +31,7 @@
 							"uri":"pong.mp4"
 						}
 					],
+					"controls":true,
 					"autoplay":false,
 					"loop":false
 				},
@@ -41,6 +42,7 @@
 							"uri":"pong.mp4"
 						}
 					],
+					"controls":true,
 					"autoplay":false,
 					"loop":false
 				},
@@ -51,6 +53,7 @@
 							"uri":"pong.mp4"
 						}
 					],
+					"controls":true,
 					"autoplay":false,
 					"loop":false
 				}
