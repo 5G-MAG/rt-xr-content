@@ -60,9 +60,9 @@
       {
        "index": 2,
        "state": "loop",
-       "speed": -1.0,
        "startFrame": 0,
-       "endFrame": 4
+       "endFrame": 4,
+       "speed": -1.0
       }
      ]
     },

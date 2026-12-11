@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/animation_timing_basic.jpg",
+    "name": "animation_timing_basic",
+    "path": "animation_timing_basic.gltf",
+    "summary": "Smoke test for MPEG_animation_timing: three animated cubes driven by a glat timed metadata track (loop, pause, play, update, stop_at_final, reverse loop, frame range loop, apply_to_all stop_at_initial and restart). The media loops every 20 s; README.md gives the expected result of each sample."
+}
