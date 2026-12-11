@@ -68,9 +68,26 @@ Click <a href="video"><b>here</a></b> to access the directory which contains mod
 <tr>
 </table>
 
+### Assets to testing SCENE UPDATES
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="scene_dynamic" src="scene_dynamic/metadata/scene_dynamic.jpg"  alt="scene_dynamic"/>
+</td>
+<td>
+Click <a href="scene_dynamic"><b>here</a></b> to access the directory which contains a scene <b>updated over time by a track of glTF documents and JSON patches</b> (MPEG_scene_dynamic)<br>
+</td>
+<tr>
+</table>
+
 ## Media configurations
 
-The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
+The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_scene_dynamic`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
 
 Last checked: 2026-11-03.
 
@@ -98,6 +115,7 @@ Last checked: 2026-11-03.
 | | 2 `Sound03.mp3` | MP3 | audio | 1 (`count` 5) | yes | Cone.002 | off / off | action: play when the Cylinder becomes visible |
 | `geometry/UseCase_03-variant1` | 0, 1, 2 `Sound01/02/03.mp3` | MP3 | audio | 1 each (`count` 5) | yes | Cone, Cone.001, Cone.002 | off / on | action: play and stop on proximity |
 | `geometry/UseCase_03-variant3` | 0, 1, 2 `Sound01/02/03.mp3` | MP3 | audio | 1 each (`count` 5) | yes | Cone, Cone.001, Cone.002 | off / off | never (no action) |
+| `scene_dynamic` | 0 `scene_dynamic.mp4` | MP4 | timed metadata (`mett`) | none: read by the Presentation Engine | n/a | MPEG_scene_dynamic (scene) | on / on | autoplay |
 
 Notes:
 - "auto" means the buffer has no `tracks`: the media pipeline picks the media's track of the matching kind.

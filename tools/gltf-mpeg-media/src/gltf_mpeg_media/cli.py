@@ -85,6 +85,8 @@ def package(doc, spec, base_dir, out_dir, opts):
             elif b["type"] == "animationTiming":
                 packager.bind_animation_timing(index, b.get("count"), scene=b.get("scene"), track=b.get("track"),
                                                header=b.get("header", True), update_rate=b.get("updateRate"))
+            elif b["type"] == "sceneDynamic":
+                packager.bind_scene_dynamic(index, scene=b.get("scene"), track=b.get("track"))
             elif b["type"] == "metadata":
                 packager.bind_metadata(index, b.get("count"), track=b.get("track"),
                                        component_type=b.get("componentType", "BYTE"),
@@ -92,7 +94,7 @@ def package(doc, spec, base_dir, out_dir, opts):
                                        header=b.get("header", True), update_rate=b.get("updateRate"))
             else:
                 raise click.UsageError(f"unknown binding type '{b['type']}' "
-                                       f"(expected video, audio, animationTiming or metadata)")
+                                       f"(expected video, audio, animationTiming, sceneDynamic or metadata)")
     return doc
 
 

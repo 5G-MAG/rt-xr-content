@@ -12,6 +12,7 @@ MPEG_media.media[m]                         uri, mimeType, tracks[{track, codecs
   <- textures[x]     MPEG_texture_video     {accessor: a, width, height, format}   -> material slot
    | nodes[n]        MPEG_audio_spatial     sources[{accessors: [a], ...}]
    | scenes[s]       MPEG_animation_timing  {accessor: a}                          ('glat' track)
+MPEG_media.media[m] <- scenes[s] MPEG_scene_dynamic {media: m, track: t}       ('mett' track, no buffer)
 ```
 
 It also packages timed metadata tracks (ISO/IEC 23090-14 clause 7) into MP4: see [Timed metadata](#timed-metadata).
@@ -104,6 +105,7 @@ Binding keys:
 - video: `material`, `track`, `format`, `slot`, `header`, `poster`, `width`, `height`, `fps`
 - audio: `node`, `track`, `frameSamples`, `header`, `sampleRate`, `attenuation`, `attenuationParameters`, `referenceDistance`, `pregain`
 - animationTiming: `count` (required), `scene` (index or name, default: the default scene), `track`, `header` (default on), `updateRate`
+- sceneDynamic: `scene` (index or name, default: the default scene) and `track` (index of a `mett` track in the media, default: the first metadata track). It adds `MPEG_scene_dynamic` (`media`, and `track` when the media has several tracks). No buffer or accessor: the Presentation Engine reads the scene updates.
 - metadata: `count` (required), `track`, `componentType` (default `BYTE`), `accessorType` (default `SCALAR`), `header` (default on), `updateRate`. It creates the timed accessor only, for extensions the tool does not set up yet.
 
 ## Timed metadata

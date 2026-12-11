@@ -257,3 +257,28 @@ def test_strip_removes_animation_timing():
     p.bind_animation_timing(p.add_media([meta_mp4()]), count=17)
     strip(g)
     assert g == original
+
+
+# -- MPEG_scene_dynamic -------------------------------------------------------------------
+
+def test_scene_dynamic_references_the_mett_track():
+    original = scene()
+    g = copy.deepcopy(original)
+    p = Packager(g)
+    m = p.add_media([meta_mp4(uri="updates.mp4", entries=("mett",))], loop=True)
+    ext = p.bind_scene_dynamic(m)
+    assert g["scenes"][0]["extensions"]["MPEG_scene_dynamic"] == ext == {"media": m}
+    assert not g.get("buffers", [])[1:] and len(g["accessors"]) == 1  # no buffer or accessor added
+    assert "MPEG_scene_dynamic" in g["extensionsUsed"]
+    with pytest.raises(ValueError, match="already has"):
+        p.bind_scene_dynamic(m)
+    strip(g)
+    assert g == original
+
+
+def test_scene_dynamic_track_selection():
+    p = Packager(scene())
+    m = p.add_media([meta_mp4(entries=("glat", "mett"))])
+    with pytest.raises(ProbeError, match="needs a 'mett' track"):
+        p.bind_scene_dynamic(m)  # the first metadata track is glat
+    assert p.bind_scene_dynamic(m, track=1) == {"media": m, "track": 1}
