@@ -4,9 +4,12 @@ import re
 import shutil
 import subprocess
 
-from ..model import AUDIO, VIDEO, MediaInfo, ProbeError, TrackInfo
+from ..model import AUDIO, METADATA, VIDEO, MediaInfo, ProbeError, TrackInfo
 
-HANDLERS = {"vide": VIDEO, "soun": AUDIO}
+HANDLERS = {"vide": VIDEO, "soun": AUDIO, "meta": METADATA}
+
+# RFC 4337: MP4 files without audio or video
+METADATA_MIME = "application/mp4"
 
 TRACK_HEADER = re.compile(r"^# Track (\d+) Info - ID (\d+) - TimeScale (\d+)", re.M)
 MEDIA_TYPE = re.compile(r"Media Type: (\w+):(\S+)")
@@ -48,7 +51,9 @@ def _fps(block):
 
 
 def parse_info(text):
-    """Parse `MP4Box -info` output into a list of TrackInfo (video and audio tracks only)."""
+    """Parse `MP4Box -info` output into a list of TrackInfo (video, audio and timed metadata tracks).
+
+    For a timed metadata track, `codecs` is the sample entry type (e.g. glat), as GPAC reports it."""
     tracks = []
     headers = list(TRACK_HEADER.finditer(text))
     for i, h in enumerate(headers):
@@ -71,7 +76,7 @@ def parse_info(text):
             if size:
                 t.width, t.height = int(size.group(1)), int(size.group(2))
             t.fps = _fps(block)
-        else:
+        elif kind == AUDIO:
             sr = SAMPLE_RATE.search(block)
             ch = CHANNELS.search(block)
             t.sample_rate = int(sr.group(1)) if sr else None
@@ -93,6 +98,11 @@ def run_info(path, mp4box="MP4Box"):
 def probe_mp4(path, uri, mp4box="MP4Box"):
     tracks = parse_info(run_info(path, mp4box))
     if not tracks:
-        raise ProbeError(f"{path}: no audio or video track found")
-    mime = "video/mp4" if any(t.kind == VIDEO for t in tracks) else "audio/mp4"
+        raise ProbeError(f"{path}: no audio, video or timed metadata track found")
+    if any(t.kind == VIDEO for t in tracks):
+        mime = "video/mp4"
+    elif any(t.kind == AUDIO for t in tracks):
+        mime = "audio/mp4"
+    else:
+        mime = METADATA_MIME
     return MediaInfo(uri=uri, mime_type=mime, tracks=tracks)

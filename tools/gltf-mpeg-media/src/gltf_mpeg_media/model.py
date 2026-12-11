@@ -3,6 +3,7 @@ from typing import List, Optional
 
 VIDEO = "video"
 AUDIO = "audio"
+METADATA = "metadata"   # timed metadata track ('meta' handler), e.g. glat / mett / vcor / post
 
 
 class ProbeError(Exception):
@@ -11,7 +12,7 @@ class ProbeError(Exception):
 
 @dataclass
 class TrackInfo:
-    kind: str                       # VIDEO | AUDIO
+    kind: str                       # VIDEO | AUDIO | METADATA
     id: str                         # ISOBMFF track_ID, or DASH AdaptationSet@id
     fragment: str                   # URL fragment selecting the track (MPEG_media track.track)
     codecs: str                     # RFC 6381 codecs parameter

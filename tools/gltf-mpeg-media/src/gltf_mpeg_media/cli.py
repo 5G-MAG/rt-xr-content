@@ -82,8 +82,17 @@ def package(doc, spec, base_dir, out_dir, opts):
                                     attenuation_parameters=b.get("attenuationParameters"),
                                     reference_distance=b.get("referenceDistance", 1.0),
                                     pregain=b.get("pregain"))
+            elif b["type"] == "animationTiming":
+                packager.bind_animation_timing(index, b.get("count"), scene=b.get("scene"), track=b.get("track"),
+                                               header=b.get("header", True), update_rate=b.get("updateRate"))
+            elif b["type"] == "metadata":
+                packager.bind_metadata(index, b.get("count"), track=b.get("track"),
+                                       component_type=b.get("componentType", "BYTE"),
+                                       accessor_type=b.get("accessorType", "SCALAR"),
+                                       header=b.get("header", True), update_rate=b.get("updateRate"))
             else:
-                raise click.UsageError(f"unknown binding type '{b['type']}' (expected video or audio)")
+                raise click.UsageError(f"unknown binding type '{b['type']}' "
+                                       f"(expected video, audio, animationTiming or metadata)")
     return doc
 
 
@@ -192,6 +201,27 @@ def add_cmd(input, output, spec, video, material, video_track, fmt, slot, video_
         raise click.ClickException(str(e))
     G.save(doc, output)
     click.echo(f"written {output}")
+
+
+@cli.command("package")
+@click.argument("timeline_file", metavar="TIMELINE", type=click.Path(exists=True, dir_okay=False))
+@click.option("-o", "--output", type=click.Path(dir_okay=False), required=True, help="Output .mp4")
+@click.option("--gpac", "gpac_path", type=click.Path(exists=True, file_okay=False), envvar="GPAC_PATH",
+              help="GPAC source tree built in place, or install prefix (default: $GPAC_PATH, then the system GPAC)")
+@click.option("--gpac-logs", help="GPAC log levels, e.g. filter@info:container@debug")
+def package_cmd(timeline_file, output, gpac_path, gpac_logs):
+    """Mux the timed metadata tracks of a TIMELINE JSON file (see README) into an MP4 file."""
+    from . import timeline
+    from .package.gpac_mux import GpacUnavailable, mux
+    try:
+        tracks = timeline.load(timeline_file)
+        mux(tracks, output, gpac_path=gpac_path, logs=gpac_logs)
+    except (timeline.TimelineError, GpacUnavailable, RuntimeError) as e:
+        raise click.ClickException(str(e))
+    # what an 'add' binding needs: the track index in the MP4 and the largest sample, in bytes
+    summary = [{"track": i, "id": t.id, "sampleEntry": t.fourcc, "samples": len(t.samples),
+                "maxSampleSize": t.max_sample_size} for i, t in enumerate(tracks)]
+    click.echo(json.dumps({"output": output, "tracks": summary}, indent=2))
 
 
 @cli.command("strip")
