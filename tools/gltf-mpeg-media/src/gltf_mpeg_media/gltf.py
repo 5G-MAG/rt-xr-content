@@ -13,10 +13,11 @@ MPEG_TEXTURE_VIDEO = "MPEG_texture_video"
 MPEG_AUDIO_SPATIAL = "MPEG_audio_spatial"
 MPEG_ANIMATION_TIMING = "MPEG_animation_timing"
 MPEG_LIGHTS_PUNCTUAL = "MPEG_lights_punctual"
+MPEG_VIEWPORT_RECOMMENDED = "MPEG_viewport_recommended"
 KHR_LIGHTS_PUNCTUAL = "KHR_lights_punctual"
 
 CHAIN_EXTENSIONS = [MPEG_MEDIA, MPEG_BUFFER_CIRCULAR, MPEG_ACCESSOR_TIMED, MPEG_TEXTURE_VIDEO, MPEG_AUDIO_SPATIAL,
-                    MPEG_ANIMATION_TIMING, MPEG_LIGHTS_PUNCTUAL]
+                    MPEG_ANIMATION_TIMING, MPEG_LIGHTS_PUNCTUAL, MPEG_VIEWPORT_RECOMMENDED]
 
 
 class GltfError(Exception):
@@ -110,6 +111,9 @@ def _audio_spatial_holders(gltf):
                 yield a
 
 
+# MPEG_viewport_recommended (5.5.1, Table 19): its timed accessors
+VIEWPORT_ACCESSORS = ("translation", "rotation", "parameters")
+
 # MPEG_lights_punctual (8.4.2.2): the timed accessors of a light
 LIGHT_ACCESSORS = ("color_accessor", "intensity_accessor", "range_accessor")
 
@@ -173,6 +177,11 @@ def references(gltf, kind):
             timing = ext(scene, MPEG_ANIMATION_TIMING)
             if timing and "accessor" in timing:
                 yield timing, "accessor"
+        for scene in gltf.get("scenes", []):
+            viewport = ext(scene, MPEG_VIEWPORT_RECOMMENDED)
+            for key in VIEWPORT_ACCESSORS:
+                if viewport and key in viewport:
+                    yield viewport, key
         for light in _punctual_lights(gltf):
             for key in LIGHT_ACCESSORS:
                 if key in light:
