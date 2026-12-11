@@ -1,0 +1,103 @@
+{
+ "tracks": [
+  {
+   "type": "glat",
+   "duration": 20.0,
+   "samples": [
+    {
+     "t": 0,
+     "events": [
+      {
+       "index": 0,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4
+      },
+      {
+       "index": 1,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4
+      },
+      {
+       "index": 2,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4
+      }
+     ]
+    },
+    {
+     "t": 5,
+     "events": [
+      {
+       "index": 0,
+       "state": "pause"
+      }
+     ]
+    },
+    {
+     "t": 7,
+     "events": [
+      {
+       "index": 0,
+       "state": "play"
+      },
+      {
+       "index": 1,
+       "state": "update",
+       "speed": 2.0
+      }
+     ]
+    },
+    {
+     "t": 10,
+     "events": [
+      {
+       "index": 1,
+       "state": "stop_at_final"
+      },
+      {
+       "index": 2,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4,
+       "speed": -1.0
+      }
+     ]
+    },
+    {
+     "t": 13,
+     "events": [
+      {
+       "index": 0,
+       "state": "loop",
+       "startFrame": 1,
+       "endFrame": 3
+      }
+     ]
+    },
+    {
+     "t": 16,
+     "applyToAll": true,
+     "events": [
+      {
+       "index": 0,
+       "state": "stop_at_initial"
+      }
+     ]
+    },
+    {
+     "t": 18,
+     "applyToAll": true,
+     "events": [
+      {
+       "index": 0,
+       "state": "restart"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

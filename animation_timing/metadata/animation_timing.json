@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/animation_timing.jpg",
+    "name": "animation_timing",
+    "path": "animation_timing.gltf",
+    "summary": "Reference scene for MPEG_animation_timing: four animated cubes driven by a glat timed metadata track that uses every state of Table 26, speeds, frame ranges, apply_to_all, order_id, channel weights and a reserved state. The media loops every 60 s; README.md gives the expected result of each sample."
+}

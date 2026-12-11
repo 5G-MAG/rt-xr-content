@@ -1,0 +1,281 @@
+{
+ "tracks": [
+  {
+   "type": "glat",
+   "duration": 60.0,
+   "samples": [
+    {
+     "t": 0,
+     "events": [
+      {
+       "index": 0,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4
+      },
+      {
+       "index": 1,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4
+      },
+      {
+       "index": 2,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4
+      },
+      {
+       "index": 3,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4
+      }
+     ]
+    },
+    {
+     "t": 3,
+     "events": [
+      {
+       "index": 0,
+       "state": "pause"
+      }
+     ]
+    },
+    {
+     "t": 5,
+     "events": [
+      {
+       "index": 0,
+       "state": "play"
+      }
+     ]
+    },
+    {
+     "t": 8,
+     "events": [
+      {
+       "index": 0,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4,
+       "speed": 2.0
+      }
+     ]
+    },
+    {
+     "t": 10,
+     "events": [
+      {
+       "index": 0,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4,
+       "speed": -1.0
+      }
+     ]
+    },
+    {
+     "t": 12,
+     "events": [
+      {
+       "index": 2,
+       "state": "stop_at_final"
+      }
+     ]
+    },
+    {
+     "t": 14,
+     "events": [
+      {
+       "index": 2,
+       "state": "stop_at_initial"
+      }
+     ]
+    },
+    {
+     "t": 16,
+     "events": [
+      {
+       "index": 2,
+       "state": "restart"
+      }
+     ]
+    },
+    {
+     "t": 20,
+     "events": [
+      {
+       "index": 2,
+       "state": "loop",
+       "startFrame": 1,
+       "endFrame": 3
+      }
+     ]
+    },
+    {
+     "t": 22,
+     "events": [
+      {
+       "index": 2,
+       "state": "update",
+       "speed": 0.5
+      }
+     ]
+    },
+    {
+     "t": 24,
+     "events": [
+      {
+       "index": 1,
+       "state": "loop_relative"
+      }
+     ]
+    },
+    {
+     "t": 30,
+     "events": [
+      {
+       "index": 1,
+       "state": "stop_at_initial"
+      }
+     ]
+    },
+    {
+     "t": 32,
+     "applyToAll": true,
+     "events": [
+      {
+       "index": 0,
+       "state": "pause"
+      }
+     ]
+    },
+    {
+     "t": 34,
+     "applyToAll": true,
+     "events": [
+      {
+       "index": 0,
+       "state": "play"
+      }
+     ]
+    },
+    {
+     "t": 36,
+     "events": [
+      {
+       "index": 3,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4,
+       "channels": [
+        {
+         "weight": 255,
+         "channel": 0
+        },
+        {
+         "weight": 255,
+         "channel": 1
+        },
+        {
+         "weight": 255,
+         "channel": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": 40,
+     "events": [
+      {
+       "index": 3,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4,
+       "channels": [
+        {
+         "weight": 255,
+         "channel": 0
+        },
+        {
+         "weight": 128,
+         "channel": 1
+        },
+        {
+         "weight": 0,
+         "channel": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "t": 44,
+     "events": [
+      {
+       "index": 3,
+       "state": "pause",
+       "order": 2
+      },
+      {
+       "index": 3,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4,
+       "speed": 2.0,
+       "order": 1
+      },
+      {
+       "index": 0,
+       "state": "loop",
+       "startFrame": 0,
+       "endFrame": 4,
+       "order": 0
+      }
+     ]
+    },
+    {
+     "t": 46,
+     "events": [
+      {
+       "index": 0,
+       "state": 9
+      }
+     ]
+    },
+    {
+     "t": 48,
+     "applyToAll": true,
+     "events": [
+      {
+       "index": 0,
+       "state": "stop_at_initial"
+      }
+     ]
+    },
+    {
+     "t": 52,
+     "applyToAll": true,
+     "events": [
+      {
+       "index": 0,
+       "state": "restart"
+      }
+     ]
+    },
+    {
+     "t": 56,
+     "applyToAll": true,
+     "events": [
+      {
+       "index": 0,
+       "state": "stop_at_final"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
