@@ -950,12 +950,12 @@
         {
             "bufferView": 42,
             "componentType": 5126,
-            "count": 1024,
+            "count": 1152,
             "extensions": {
                 "MPEG_accessor_timed": {
                     "bufferView": 43,
                     "immutable": true,
-                    "suggestedUpdateRate": 46.875
+                    "suggestedUpdateRate": 41.66667
                 }
             },
             "type": "SCALAR"
@@ -963,12 +963,12 @@
         {
             "bufferView": 44,
             "componentType": 5126,
-            "count": 1024,
+            "count": 1152,
             "extensions": {
                 "MPEG_accessor_timed": {
                     "bufferView": 45,
                     "immutable": true,
-                    "suggestedUpdateRate": 46.875
+                    "suggestedUpdateRate": 38.28125
                 }
             },
             "type": "SCALAR"
@@ -976,12 +976,12 @@
         {
             "bufferView": 46,
             "componentType": 5126,
-            "count": 1024,
+            "count": 1152,
             "extensions": {
                 "MPEG_accessor_timed": {
                     "bufferView": 47,
                     "immutable": true,
-                    "suggestedUpdateRate": 46.875
+                    "suggestedUpdateRate": 41.66667
                 }
             },
             "type": "SCALAR"

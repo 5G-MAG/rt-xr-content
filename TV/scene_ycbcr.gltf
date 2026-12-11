@@ -39,6 +39,7 @@
 							]
 						}
 					],
+					"controls": true,
 					"autoplay": true,
 					"loop": true
 				}
@@ -807,7 +808,7 @@
 		},
 		{
 			"buffer": 0,
-			"byteLength": 8192,
+			"byteLength": 4096,
 			"byteOffset": 32,
 			"name": "MPEG_media.frame"
 		},
@@ -928,7 +929,7 @@
 	],
 	"buffers": [
 		{
-			"byteLength": 16448,
+			"byteLength": 8256,
 			"extensions": {
 				"MPEG_buffer_circular": {
 					"media": 0,

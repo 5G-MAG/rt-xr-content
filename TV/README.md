@@ -52,3 +52,26 @@ a CRT TV set playing a movie
 ### Legal
 
 Same as `scene`.
+
+
+## scene_ycbcr_44k
+
+### Summary
+`scene_ycbcr` playing `bbb_360p_44k.mp4`, the same movie with AAC audio at 44.1 kHz instead of 48 kHz. The audio accessor uses `targetSampleRate` 44100 and an update rate of 44100 / 1024 Hz. It tests audio playback at a sample rate other than 48 kHz.
+
+
+### Extensions used
+
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_audio_spatial
+- MPEG_texture_video
+- MPEG_sampler_YCbCr
+
+### Screeshot
+![screenshot](metadata/scene.jpg)
+
+### Legal
+
+Same as `scene`.

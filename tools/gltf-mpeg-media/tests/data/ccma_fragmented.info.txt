@@ -1,0 +1,37 @@
+# Movie Info - 1 track - TimeScale 90000
+Duration 00:00:00.000
+Fragmented: yes - duration 00:00:00.000
+56 fragments - 56 SegmentIndexes
+Progressive (moov before mdat)
+Major Brand isom - version 1 - compatible brands: isom avc1 dash
+Created: GMT Wed Feb 26 09:33:33 2025
+
+File has root IOD (105 bytes)
+Scene PL 0xff - Graphics PL 0xff - OD PL 0xff
+Visual PL: AVC/H264 Profile (0x7f)
+Audio PL: No audio capability required (0xff)
+
+# Track 1 Info - ID 1 - TimeScale 90000
+Media Duration 00:00:00.000 
+Track is present in Root OD
+Track flags: Enabled In Movie In Preview
+Media Samples: 0
+Fragmented track: 11011 samples - Media Duration 00:06:07.033 - First TFDT 0
+Fragment sample defaults: duration 0 size 0 stsd 1 sync 1 padding 0 degradation_priority 0
+Visual Track layout: x=0 y=0 width=1920 height=1080
+Media Type: vide:avc1
+	Visual Sample Entry Info: width=1920 height=1080 (depth=24 bits)
+	MPEG-4 Config: Visual Stream - ObjectTypeIndication 0x21
+	AVC/H264 Video - Visual Size 1920 x 1080
+	AVC Info: 1 SPS - 1 PPS - Profile Main @ Level 4
+	NAL Unit length bits: 32
+	Pixel Aspect Ratio 1:1 - Indicated track size 1920 x 1080
+	Chroma format YUV 4:2:0 - Luma bit depth 8 - chroma bit depth 8
+	SPS#1 hash: CAAA7C8D43B30A2CB14D74FF5F4C580ED671668B
+	PPS#1 hash: 1B98FBB45DDD2EC11462DC2EB260437C385F049F
+	Self-synchronized
+	RFC6381 Codec Parameters: avc1.4D4028
+
+	All samples are sync
+	Max sample duration: 0 / 90000
+

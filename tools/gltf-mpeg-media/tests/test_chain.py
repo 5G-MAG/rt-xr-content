@@ -1,0 +1,199 @@
+import copy
+
+import pytest
+
+from gltf_mpeg_media import gltf as G
+from gltf_mpeg_media.chain import Packager, strip
+from gltf_mpeg_media.header import FLOAT, UNSIGNED_BYTE, header_size
+from gltf_mpeg_media.model import AUDIO, VIDEO, MediaInfo, ProbeError, TrackInfo
+
+
+def scene():
+    return {
+        "asset": {"version": "2.0"},
+        "extensionsUsed": ["MPEG_anchor"],
+        "scene": 0,
+        "scenes": [{"nodes": [0, 1]}],
+        "nodes": [{"name": "Screen", "mesh": 0},
+                  {"name": "Speaker", "extensions": {"MPEG_anchor": {"anchor": 0}}}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}],
+        "materials": [{"name": "Screen", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0, "texCoord": 0}}}],
+        "textures": [{"sampler": 0, "source": 0}],
+        "images": [{"uri": "poster.png", "mimeType": "image/png"}],
+        "samplers": [{"magFilter": 9729, "minFilter": 9729}],
+        "accessors": [{"bufferView": 0, "componentType": FLOAT, "count": 3, "type": "VEC3"}],
+        "bufferViews": [{"buffer": 0, "byteLength": 36}],
+        "buffers": [{"uri": "scene.bin", "byteLength": 36}],
+    }
+
+
+def mp4(uri="av.mp4", w=640, h=360, fps=24.0, ids=("201", "101")):
+    return MediaInfo(uri=uri, mime_type="video/mp4", tracks=[
+        TrackInfo(VIDEO, ids[0], f"#track_ID={ids[0]}", "avc1.42C01E", width=w, height=h, fps=fps),
+        TrackInfo(AUDIO, ids[1], f"#track_ID={ids[1]}", "mp4a.40.2", sample_rate=48000, channels=1),
+    ])
+
+
+def dash(uri="manifest.mpd", w=1280, h=720):
+    return MediaInfo(uri=uri, mime_type="application/dash+xml", tracks=[
+        TrackInfo(VIDEO, "1", "#track=1", "avc1.640028", width=w, height=h, fps=30.0),
+        TrackInfo(AUDIO, "2", "#track=2", "mp4a.40.2", sample_rate=48000, channels=1),
+    ])
+
+
+def test_header_sizes():
+    # matches the 32-byte headers produced for audio by the existing exporter
+    assert header_size(FLOAT, "SCALAR") == 32
+    assert header_size(UNSIGNED_BYTE, "VEC3") == 30
+    assert header_size(FLOAT, "SCALAR", immutable=False) == 38
+
+
+def test_combined_media_video_and_audio():
+    g = scene()
+    p = Packager(g, count=3, required=True)
+    m = p.add_media([mp4()], name="bbb", loop=True)
+    tex = p.bind_video(m, "Screen")
+    p.bind_audio(m, "Speaker")
+
+    media = g["extensions"]["MPEG_media"]["media"]
+    assert media == [{"name": "bbb", "autoplay": True, "loop": True, "alternatives": [{
+        "uri": "av.mp4", "mimeType": "video/mp4",
+        "tracks": [{"track": "#track_ID=201", "codecs": "avc1.42C01E"},
+                   {"track": "#track_ID=101", "codecs": "mp4a.40.2"}]}]}]
+
+    # the material's only texture is reused in place, image and sampler kept as fallback
+    assert tex == 0
+    assert g["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"] == {"index": 0, "texCoord": 0}
+    texture = g["textures"][0]
+    assert texture["source"] == 0 and texture["sampler"] == 0
+    video = texture["extensions"]["MPEG_texture_video"]
+    assert video == {"accessor": 1, "width": 640, "height": 360, "format": "RGB"}
+
+    va = g["accessors"][video["accessor"]]
+    assert (va["componentType"], va["type"], va["count"]) == (UNSIGNED_BYTE, "VEC3", 640 * 360)
+    assert va["extensions"]["MPEG_accessor_timed"] == {"immutable": True, "suggestedUpdateRate": 24.0}
+    vview = g["bufferViews"][va["bufferView"]]
+    assert vview["byteLength"] == 640 * 360 * 3
+    vbuf = g["buffers"][vview["buffer"]]
+    assert vbuf["byteLength"] == 640 * 360 * 3 * 3
+    assert vbuf["extensions"]["MPEG_buffer_circular"] == {"count": 3, "media": 0, "tracks": [0]}
+    assert "uri" not in vbuf
+
+    (source,) = g["nodes"][1]["extensions"]["MPEG_audio_spatial"]["sources"]
+    assert source["id"] == 0 and source["type"] == "Object" and source["targetSampleRate"] == 48000
+    aa = g["accessors"][source["accessors"][0]]
+    assert (aa["componentType"], aa["type"], aa["count"]) == (FLOAT, "SCALAR", 1024)
+    timed = aa["extensions"]["MPEG_accessor_timed"]
+    assert timed["suggestedUpdateRate"] == 46.875
+    header = g["bufferViews"][timed["bufferView"]]
+    data = g["bufferViews"][aa["bufferView"]]
+    assert header["buffer"] == data["buffer"]
+    assert (header["byteOffset"], header["byteLength"]) == (0, 32)
+    assert (data["byteOffset"], data["byteLength"]) == (32, 4096)
+    abuf = g["buffers"][data["buffer"]]
+    assert abuf["byteLength"] == (32 + 4096) * 3
+    assert abuf["extensions"]["MPEG_buffer_circular"]["tracks"] == [1]
+
+    # unrelated extensions preserved, chain extensions declared
+    assert g["nodes"][1]["extensions"]["MPEG_anchor"] == {"anchor": 0}
+    for name in G.CHAIN_EXTENSIONS:
+        assert name in g["extensionsUsed"] and name in g["extensionsRequired"]
+    assert "MPEG_anchor" not in g["extensionsRequired"]
+
+
+def test_video_header_is_aligned():
+    g = scene()
+    p = Packager(g)
+    p.bind_video(p.add_media([mp4()]), "Screen", fmt="RGBA", header=True)
+    a = g["accessors"][-1]
+    assert a["type"] == "VEC4"
+    data = g["bufferViews"][a["bufferView"]]
+    header = g["bufferViews"][a["extensions"]["MPEG_accessor_timed"]["bufferView"]]
+    assert header["byteLength"] == header_size(UNSIGNED_BYTE, "VEC4")
+    assert data["byteOffset"] % 4 == 0 and data["byteOffset"] >= header["byteLength"]
+
+
+def test_shared_texture_is_copied():
+    g = scene()
+    g["materials"].append({"name": "Other", "emissiveTexture": {"index": 0}})
+    p = Packager(g)
+    tex = p.bind_video(p.add_media([mp4()]), "Screen")
+    assert tex == 1
+    assert "extensions" not in g["textures"][0]
+    assert g["textures"][1]["source"] == 0
+
+
+def test_emissive_slot_sets_factor():
+    g = scene()
+    p = Packager(g)
+    tex = p.bind_video(p.add_media([mp4()]), "Screen", slot="emissiveTexture")
+    assert g["materials"][0]["emissiveTexture"] == {"index": tex}
+    assert g["materials"][0]["emissiveFactor"] == [1.0, 1.0, 1.0]
+
+
+def test_alternatives_use_max_dimensions():
+    g = scene()
+    p = Packager(g)
+    m = p.add_media([dash(w=1920, h=1080), mp4()])
+    p.bind_video(m, "Screen")
+    video = g["textures"][0]["extensions"]["MPEG_texture_video"]
+    assert (video["width"], video["height"]) == (1920, 1080)
+    assert len(g["extensions"]["MPEG_media"]["media"][0]["alternatives"]) == 2
+
+
+def test_alternatives_must_agree_on_track_kind():
+    g = scene()
+    p = Packager(g)
+    audio_first = MediaInfo("b.mp4", "video/mp4", list(reversed(mp4().tracks)))
+    m = p.add_media([mp4(), audio_first])
+    with pytest.raises(ProbeError):
+        p.bind_video(m, "Screen")
+
+
+def test_audio_source_ids_do_not_collide():
+    g = scene()
+    g["nodes"][1]["extensions"]["MPEG_audio_spatial"] = {"sources": [{"id": 4, "type": "Object",
+                                                                      "targetSampleRate": 48000, "accessors": []}]}
+    p = Packager(g)
+    assert p.bind_audio(p.add_media([mp4()]), "Speaker") == 5
+
+
+def test_media_validation():
+    p = Packager(scene())
+    with pytest.raises(ValueError):
+        p.add_media([mp4()], autoplay=True, start_time=1.0)
+    with pytest.raises(ValueError):
+        p.add_media([mp4()], autoplay=False, autoplay_group=0)
+    with pytest.raises(G.GltfError):
+        p.bind_video(p.add_media([mp4()]), "Missing")
+    with pytest.raises(ValueError):
+        Packager(scene(), count=1)
+
+
+def test_strip_roundtrip():
+    original = scene()
+    g = copy.deepcopy(original)
+    p = Packager(g, required=True)
+    m = p.add_media([mp4()])
+    p.bind_video(m, "Screen")
+    p.bind_audio(m, "Speaker")
+    strip(g)
+    assert g == original
+
+
+def test_strip_reindexes_and_removes_sourceless_video_textures():
+    g = scene()
+    p = Packager(g)
+    p.bind_audio(p.add_media([mp4()]), "Speaker")
+    # an extra non-media accessor appended after the chain must be re-indexed
+    g["accessors"].append({"bufferView": 0, "componentType": FLOAT, "count": 3, "type": "VEC3"})
+    g["meshes"][0]["primitives"][0]["attributes"]["NORMAL"] = len(g["accessors"]) - 1
+    g["materials"].append({"name": "TV", "pbrMetallicRoughness": {"baseColorTexture": {"index": 1}}})
+    g["textures"].append({"extensions": {"MPEG_texture_video": {"accessor": 1, "width": 2, "height": 2}}})
+    strip(g)
+    assert len(g["accessors"]) == 2
+    assert g["meshes"][0]["primitives"][0]["attributes"] == {"POSITION": 0, "NORMAL": 1}
+    assert len(g["textures"]) == 1
+    assert g["materials"][1] == {"name": "TV", "pbrMetallicRoughness": {}}
+    assert len(g["buffers"]) == 1 and len(g["bufferViews"]) == 1
+    assert g["extensionsUsed"] == ["MPEG_anchor"]

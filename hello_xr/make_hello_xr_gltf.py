@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSL-1.0
+"""Generate hello_xr.gltf: the OpenXR hello_xr scene as glTF 2.0 with MPEG extensions
+(ISO/IEC 23090-14:2025, 2nd edition).
+
+hello_xr (OpenXR-SDK-Source, src/tests/hello_xr) draws:
+  - 25 cm cubes at the origin of these spaces (app space = LOCAL):
+      ViewFront         VIEW,  (0, 0, -2)
+      Local             LOCAL, identity
+      Stage             STAGE, identity
+      StageLeft         STAGE, (-2, 0, -2)
+      StageRight        STAGE, ( 2, 0, -2)
+      StageLeftRotated  STAGE, (-2, 0.5, -2), +3.14/3 rad about Y
+      StageRightRotated STAGE, ( 2, 0.5, -2), -3.14/3 rad about Y
+  - a 10 cm cube on each hand's grip pose, scaled 1.0 (open) to 0.5 (squeezed) by the squeeze value;
+  - a haptic pulse when squeeze > 0.9, and quit on the menu button.
+Cube faces: -X dark red, +X red, -Y dark green, +Y green, -Z dark blue, +Z blue, unlit.
+
+Mapping to MPEG extensions:
+  - Spaces -> MPEG_anchor trackables: STAGE -> TRACKABLE_FLOOR, VIEW -> TRACKABLE_VIEWER,
+    grip poses -> TRACKABLE_CONTROLLER. LOCAL has no trackable: it is the glTF scene origin.
+  - Squeeze -> MPEG_scene_interactivity: a TRIGGER_USER_INPUT per hand, and two behaviors per hand
+    (EACH_ENTER -> ACTION_TRANSFORM to the squeezed size, EACH_EXIT -> back to the open size).
+    The interactivity model has no analog input-to-property mapping, so the continuous scale
+    becomes two states.
+  - Haptic pulse -> ACTION_HAPTIC, run in parallel with the squeeze transform. The pulse is
+    hello_xr_pulse.hmpg (ISO/IEC 23090-31 binary, made from hello_xr_pulse.hjif with the MPEG
+    Haptics reference encoder), reached through MPEG_media -> MPEG_buffer_circular buffer ->
+    MPEG_accessor_timed accessor -> MPEG_haptic hapticObject. hello_xr pulses only above
+    squeeze 0.9; the scene can't express a threshold, so it pulses when the trigger activates.
+  - Not mapped: quit (no action type for it).
+
+Additions beyond hello_xr, to demonstrate media and texture extensions:
+  - A 1.6 m x 0.9 m video screen on the stage, 3.5 m ahead and 1.5 m up. Its texture has the
+    MPEG_texture_video extension: decoded frames of hello_xr_screen.mp4 (H.264, 640x360, 30 fps,
+    10 s, looped) arrive through MPEG_media -> MPEG_buffer_circular buffer -> MPEG_accessor_timed
+    accessor (RGB, one VEC3 per pixel). texture.source is a grey poster image
+    (hello_xr_screen_poster.png), shown by players without MPEG_texture_video and until playback.
+  - The video does not autoplay. ACTION_MEDIA controls it: right-hand A plays it (from the start),
+    B pauses it. MEDIA_PLAY and MEDIA_PAUSE are the only control values the text and the schema
+    agree on (23090-1), so RESUME and STOP are not used.
+
+Usage: make_hello_xr_gltf.py [output.gltf]
+"""
+import base64, json, math, os, struct, sys
+
+# --- Constants from ISO/IEC 23090-14 (integer enums, per the Annex A JSON schemas) ---
+TRACKABLE_FLOOR, TRACKABLE_VIEWER, TRACKABLE_CONTROLLER = 0, 1, 2
+TRIGGER_USER_INPUT = 2
+ACTION_TRANSFORM, ACTION_MEDIA, ACTION_HAPTIC = 1, 4, 7
+MEDIA_PLAY, MEDIA_PAUSE = 0, 1  # same values in Table 40 and the schema (unlike RESUME/STOP)
+TRIGGER_ACTIVATE_EACH_ENTER, TRIGGER_ACTIVATE_EACH_EXIT = 1, 4
+SEQUENTIAL, PARALLEL = 0, 1
+HAPTIC_MODALITY_VIBROTACTILE = 5  # Table 46 (0-based); 23090-31 numbers it differently
+HAPTIC_PLAY = 0
+BODY_HAND_LEFT, BODY_HAND_RIGHT = 0x00000800, 0x00004000  # Table 48
+
+# --- Haptic media ---
+PULSE_FILE = "hello_xr_pulse.hmpg"
+PULSE_MIME = "haptics/hmpg"  # RFC 9695; 23090-14 names no MIME type for haptics
+UNSIGNED_BYTE, UNSIGNED_SHORT, FLOAT = 5121, 5123, 5126
+ARRAY_BUFFER, ELEMENT_ARRAY_BUFFER = 34962, 34963
+LINEAR, CLAMP_TO_EDGE = 9729, 33071
+
+# --- Video media (not in hello_xr) ---
+VIDEO_FILE = "hello_xr_screen.mp4"
+VIDEO_POSTER = "hello_xr_screen_poster.png"
+VIDEO_TRACK = "#track_ID=1"  # ISO/IEC 14496-12 Annex C URL fragment
+VIDEO_CODECS = "avc1.42C01E"  # RFC 6381: H.264 Constrained Baseline, level 3.0
+VIDEO_W, VIDEO_H, VIDEO_FPS = 640, 360, 30
+SCREEN_W, SCREEN_H = 1.6, 0.9  # metres, 16:9
+SCREEN_POS = [0.0, 1.5, -3.5]  # STAGE space
+
+# --- Scene parameters from hello_xr ---
+WORLD_CUBE = 0.25
+HAND_CUBE = 0.10
+HAND_SQUEEZED = 0.5  # 1.0 - 0.5 * squeeze, at squeeze = 1
+HELLO_XR_ANGLE = 3.14 / 3.0  # hello_xr uses 3.14, not pi
+
+RED, DARK_RED = (1, 0, 0), (0.25, 0, 0)
+GREEN, DARK_GREEN = (0, 1, 0), (0, 0.25, 0)
+BLUE, DARK_BLUE = (0, 0, 1), (0, 0, 0.25)
+
+
+def cube_mesh_data():
+    """36 vertices (12 triangles), flat per-face normal and colour, counter-clockwise outward."""
+    h = 0.5
+    faces = [  # (normal, colour)
+        ((-1, 0, 0), DARK_RED), ((1, 0, 0), RED),
+        ((0, -1, 0), DARK_GREEN), ((0, 1, 0), GREEN),
+        ((0, 0, -1), DARK_BLUE), ((0, 0, 1), BLUE),
+    ]
+    pos, nrm, col = [], [], []
+    for n, c in faces:
+        # Two in-plane axes u, v with u x v = n, so (0,0)->(1,0)->(1,1) is CCW seen from outside.
+        a = [i for i in range(3) if n[i] == 0]
+        u = [0, 0, 0]; v = [0, 0, 0]
+        u[a[0]] = 1; v[a[1]] = 1
+        if cross(u, v) != list(n):
+            u, v = v, u
+        corner = lambda s, t: [n[i] * h + (s - 0.5) * u[i] + (t - 0.5) * v[i] for i in range(3)]
+        for s, t in ((0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1)):
+            pos.append(corner(s, t)); nrm.append(list(n)); col.append(list(c))
+    return pos, nrm, col
+
+
+def cross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def quat_y(angle):
+    """Rotation about +Y, counter-clockwise seen from above (hello_xr RotateCCWAboutYAxis)."""
+    return [0.0, math.sin(angle / 2), 0.0, math.cos(angle / 2)]
+
+
+def scale_matrix(s):
+    """Column-major 4x4 uniform scale (glTF and the ACTION_TRANSFORM matrix)."""
+    return [s, 0, 0, 0, 0, s, 0, 0, 0, 0, s, 0, 0, 0, 0, 1]
+
+
+def quad_mesh_data(w, h):
+    """Quad in the XY plane facing +Z (toward the viewer at the stage origin).
+    glTF UV (0, 0) is the top-left of the image."""
+    pos = [[-w / 2, -h / 2, 0.0], [w / 2, -h / 2, 0.0], [w / 2, h / 2, 0.0], [-w / 2, h / 2, 0.0]]
+    uv = [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]
+    idx = [0, 1, 2, 0, 2, 3]  # counter-clockwise seen from +Z
+    return pos, uv, idx
+
+
+def build(pulse_size):
+    # --- Binary data in buffer 0 (static geometry), with views and accessors ---
+    blob = bytearray()
+    buffers = [None]  # buffer 0 filled in at the end
+    views, accessors = [], []
+
+    def static_view(data, target):
+        while len(blob) % 4:
+            blob.append(0)
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
+        blob.extend(data)
+        return len(views) - 1
+
+    def accessor(**kw):
+        accessors.append(kw)
+        return len(accessors) - 1
+
+    def vec_accessor(rows, fmt, type_, target=ARRAY_BUFFER, minmax=False):
+        v = static_view(b"".join(struct.pack("<" + fmt, *r) for r in rows), target)
+        kw = {}
+        if minmax:
+            kw = {"min": [min(r[i] for r in rows) for i in range(len(rows[0]))],
+                  "max": [max(r[i] for r in rows) for i in range(len(rows[0]))]}
+        return accessor(bufferView=v, componentType=FLOAT, count=len(rows), type=type_, **kw)
+
+    def timed_chain(media, name, frame_bytes, frames, accessor_kw, tracks=None, update_rate=None):
+        """MPEG_media[media] -> circular buffer -> bufferView (one frame) -> timed accessor."""
+        circ = {"media": media, "count": frames}
+        if tracks is not None:
+            circ["tracks"] = tracks
+        buffers.append({"byteLength": frames * frame_bytes,  # max size: `count` frames, no uri
+                        "extensions": {"MPEG_buffer_circular": circ}})
+        views.append({"buffer": len(buffers) - 1, "byteLength": frame_bytes})
+        timed = {"immutable": True}  # no timed accessor information header
+        if update_rate is not None:
+            timed["suggestedUpdateRate"] = update_rate
+        return accessor(name=name, bufferView=len(views) - 1, extensions={"MPEG_accessor_timed": timed},
+                        **accessor_kw)
+
+    cpos, cnrm, ccol = cube_mesh_data()
+    cube_attrs = {"POSITION": vec_accessor(cpos, "3f", "VEC3", minmax=True),
+                  "NORMAL": vec_accessor(cnrm, "3f", "VEC3"),
+                  "COLOR_0": vec_accessor(ccol, "3f", "VEC3")}
+    qpos, quv, qidx = quad_mesh_data(SCREEN_W, SCREEN_H)
+    quad_attrs = {"POSITION": vec_accessor(qpos, "3f", "VEC3", minmax=True),
+                  "TEXCOORD_0": vec_accessor(quv, "2f", "VEC2")}
+    quad_indices = accessor(bufferView=static_view(struct.pack(f"<{len(qidx)}H", *qidx), ELEMENT_ARRAY_BUFFER),
+                            componentType=UNSIGNED_SHORT, count=len(qidx), type="SCALAR")
+
+    # --- Media ---
+    PULSE_MEDIA, VIDEO_MEDIA = 0, 1
+    media = [
+        {"name": "hello_xr grab pulse",
+         "autoplay": False,  # played by ACTION_HAPTIC, not at load (G.3 processing model)
+         "loop": False,
+         "alternatives": [{"mimeType": PULSE_MIME, "uri": PULSE_FILE}]},
+        {"name": "hello_xr screen video",
+         "autoplay": False,  # "may be controlled by ... interactivity" only when false (Table 4)
+         "loop": True,
+         "alternatives": [{"mimeType": "video/mp4", "uri": VIDEO_FILE,
+                           "tracks": [{"track": VIDEO_TRACK, "codecs": VIDEO_CODECS}]}]},
+    ]
+    # Haptic: the accessor exposes the HMPG bytes; MPEG_haptic.hapticObjects[0].accessors[0].
+    pulse_accessor = timed_chain(PULSE_MEDIA, "hello_xr grab pulse (HMPG bytes)", pulse_size, 2,
+                                 {"componentType": UNSIGNED_BYTE, "count": pulse_size, "type": "SCALAR"})
+    PULSE_OBJECT = 0
+    # Video: one decoded frame = VIDEO_W x VIDEO_H RGB pixels, 8 bits per component, normalized.
+    video_accessor = timed_chain(VIDEO_MEDIA, "hello_xr screen video (decoded RGB frames)",
+                                 VIDEO_W * VIDEO_H * 3, 3,
+                                 {"componentType": UNSIGNED_BYTE, "normalized": True,
+                                  "count": VIDEO_W * VIDEO_H, "type": "VEC3"},
+                                 tracks=[0], update_rate=float(VIDEO_FPS))
+
+    # --- Nodes ---
+    nodes = []
+
+    def node(**kw):
+        nodes.append(kw)
+        return len(nodes) - 1
+
+    def cube(name, scale, **kw):
+        return node(name=name, mesh=0, scale=[scale] * 3, **kw)
+
+    # Root-level cube: the LOCAL space is the glTF scene origin.
+    local = cube("Local", WORLD_CUBE)
+
+    # STAGE space: one anchor on the floor trackable, the five stage cubes and the screen under it.
+    screen = node(name="VideoScreen", mesh=1, translation=SCREEN_POS)
+    stage_children = [
+        cube("Stage", WORLD_CUBE),
+        cube("StageLeft", WORLD_CUBE, translation=[-2.0, 0.0, -2.0]),
+        cube("StageRight", WORLD_CUBE, translation=[2.0, 0.0, -2.0]),
+        cube("StageLeftRotated", WORLD_CUBE, translation=[-2.0, 0.5, -2.0], rotation=quat_y(HELLO_XR_ANGLE)),
+        cube("StageRightRotated", WORLD_CUBE, translation=[2.0, 0.5, -2.0], rotation=quat_y(-HELLO_XR_ANGLE)),
+        screen,
+    ]
+    stage = node(name="StageAnchor", children=stage_children, extensions={"MPEG_anchor": {"anchor": 0}})
+
+    # VIEW space: head-locked, 2 m in front of the viewer.
+    view_cube = cube("ViewFront", WORLD_CUBE, translation=[0.0, 0.0, -2.0])
+    view = node(name="ViewerAnchor", children=[view_cube], extensions={"MPEG_anchor": {"anchor": 1}})
+
+    # Hands: a 10 cm cube on each grip pose.
+    left_cube = cube("LeftHandCube", HAND_CUBE)
+    left = node(name="LeftHandAnchor", children=[left_cube], extensions={"MPEG_anchor": {"anchor": 2}})
+    right_cube = cube("RightHandCube", HAND_CUBE)
+    right = node(name="RightHandAnchor", children=[right_cube], extensions={"MPEG_anchor": {"anchor": 3}})
+
+    trackables = [
+        {"type": TRACKABLE_FLOOR},
+        {"type": TRACKABLE_VIEWER},
+        {"type": TRACKABLE_CONTROLLER, "path": "/user/hand/left/input/grip/pose"},
+        {"type": TRACKABLE_CONTROLLER, "path": "/user/hand/right/input/grip/pose"},
+    ]
+    # hello_xr only draws a cube when its space is located, hence requiresAnchoring.
+    anchors = [{"trackable": i, "requiresAnchoring": True} for i in range(len(trackables))]
+
+    # --- Interactivity ---
+    triggers, actions, behaviors = [], [], []
+
+    def add(lst, item):
+        lst.append(item)
+        return len(lst) - 1
+
+    def behavior(trigger, acts, activation, control=SEQUENTIAL):
+        # '#n' = index n in the scene triggers array (see spec-defects: the reference is ambiguous).
+        behaviors.append({"triggers": [trigger], "actions": acts, "triggersCombinationControl": f"#{trigger}",
+                          "triggersActivationControl": activation, "actionsControl": control})
+
+    # Squeeze shrinks the hand cube and pulses the controller; release restores it.
+    for side, target, body in (("left", left_cube, BODY_HAND_LEFT), ("right", right_cube, BODY_HAND_RIGHT)):
+        t = add(triggers, {"type": TRIGGER_USER_INPUT,
+                           "userInputDescription": f"/user/hand/{side}/input/squeeze/value",
+                           "nodes": [target]})
+        squeeze = add(actions, {"type": ACTION_TRANSFORM, "nodes": [target],
+                                "transform": scale_matrix(HAND_CUBE * HAND_SQUEEZED)})
+        # Property names follow the text (Tables 44-45, camelCase); the Annex A schemas use
+        # snake_case and can't validate any instance (defect 23090-9).
+        pulse = add(actions, {"type": ACTION_HAPTIC, "hapticActionNodes": [{
+            "node": target,
+            "hapticObject": PULSE_OBJECT,
+            "actionLocation": body,
+            "hapticActionMedias": [{
+                "mediaIndex": 0,  # index in hapticObjects[PULSE_OBJECT].accessors (23090-10)
+                "perceptionIndices": [0],
+                "hapticModality": [HAPTIC_MODALITY_VIBROTACTILE],
+                "hapticControl": HAPTIC_PLAY,
+                "loop": False}]}]})
+        release = add(actions, {"type": ACTION_TRANSFORM, "nodes": [target], "transform": scale_matrix(HAND_CUBE)})
+        behavior(t, [squeeze, pulse], TRIGGER_ACTIVATE_EACH_ENTER, PARALLEL)
+        behavior(t, [release], TRIGGER_ACTIVATE_EACH_EXIT)
+
+    # Right-hand A plays the video, B pauses it. A button press concerns no node, so these
+    # triggers have no `nodes` (optional for TRIGGER_USER_INPUT).
+    for button, control in (("a", MEDIA_PLAY), ("b", MEDIA_PAUSE)):
+        t = add(triggers, {"type": TRIGGER_USER_INPUT, "userInputDescription": f"/user/hand/right/input/{button}/click"})
+        behavior(t, [add(actions, {"type": ACTION_MEDIA, "media": VIDEO_MEDIA, "mediaControl": control})],
+                 TRIGGER_ACTIVATE_EACH_ENTER)
+
+    buffers[0] = {"byteLength": len(blob),
+                  "uri": "data:application/octet-stream;base64," + base64.b64encode(bytes(blob)).decode()}
+
+    return {
+        "asset": {"version": "2.0", "generator": "make_hello_xr_gltf.py (Electric Maple)",
+                  "extras": {"source": "OpenXR hello_xr scene", "spec": "ISO/IEC 23090-14:2025"}},
+        "extensionsUsed": ["MPEG_anchor", "MPEG_scene_interactivity", "MPEG_media", "MPEG_buffer_circular",
+                           "MPEG_accessor_timed", "MPEG_haptic", "MPEG_texture_video", "KHR_materials_unlit"],
+        "extensions": {
+            "MPEG_anchor": {"trackables": trackables, "anchors": anchors},
+            "MPEG_media": {"media": media},
+            "MPEG_haptic": {"hapticObjects": [{"accessors": [pulse_accessor]}]},
+        },
+        "scene": 0,
+        "scenes": [{"name": "hello_xr", "nodes": [local, stage, view, left, right],
+                    "extensions": {"MPEG_scene_interactivity": {
+                        "triggers": triggers, "actions": actions, "behaviors": behaviors}}}],
+        "nodes": nodes,
+        "meshes": [
+            {"name": "Cube", "primitives": [{"attributes": cube_attrs, "material": 0, "mode": 4}]},
+            {"name": "Screen", "primitives": [{"attributes": quad_attrs, "indices": quad_indices,
+                                               "material": 1, "mode": 4}]},
+        ],
+        "materials": [
+            {"name": "VertexColorUnlit",
+             "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0.0, "roughnessFactor": 1.0},
+             "extensions": {"KHR_materials_unlit": {}}},
+            {"name": "VideoScreenUnlit",
+             "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 1.0},
+             "extensions": {"KHR_materials_unlit": {}}},
+        ],
+        "textures": [{"name": "VideoScreen", "sampler": 0, "source": 0,  # source = poster (fallback)
+                      "extensions": {"MPEG_texture_video": {"accessor": video_accessor, "width": VIDEO_W,
+                                                            "height": VIDEO_H, "format": "RGB"}}}],
+        "images": [{"name": "VideoScreenPoster", "uri": VIDEO_POSTER, "mimeType": "image/png"}],
+        "samplers": [{"magFilter": LINEAR, "minFilter": LINEAR, "wrapS": CLAMP_TO_EDGE, "wrapT": CLAMP_TO_EDGE}],
+        "accessors": accessors,
+        "bufferViews": views,
+        "buffers": buffers,
+    }
+
+
+if __name__ == "__main__":
+    out = sys.argv[1] if len(sys.argv) > 1 else "hello_xr.gltf"
+    pulse = os.path.join(os.path.dirname(os.path.abspath(out)), PULSE_FILE)
+    with open(out, "w") as f:
+        json.dump(build(os.path.getsize(pulse)), f, indent=2)
+        f.write("\n")
+    print(f"wrote {out}")

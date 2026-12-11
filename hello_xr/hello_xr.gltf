@@ -1,0 +1,790 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "make_hello_xr_gltf.py (Electric Maple)",
+    "extras": {
+      "source": "OpenXR hello_xr scene",
+      "spec": "ISO/IEC 23090-14:2025"
+    }
+  },
+  "extensionsUsed": [
+    "MPEG_anchor",
+    "MPEG_scene_interactivity",
+    "MPEG_media",
+    "MPEG_buffer_circular",
+    "MPEG_accessor_timed",
+    "MPEG_haptic",
+    "MPEG_texture_video",
+    "KHR_materials_unlit"
+  ],
+  "extensions": {
+    "MPEG_anchor": {
+      "trackables": [
+        {
+          "type": 0
+        },
+        {
+          "type": 1
+        },
+        {
+          "type": 2,
+          "path": "/user/hand/left/input/grip/pose"
+        },
+        {
+          "type": 2,
+          "path": "/user/hand/right/input/grip/pose"
+        }
+      ],
+      "anchors": [
+        {
+          "trackable": 0,
+          "requiresAnchoring": true
+        },
+        {
+          "trackable": 1,
+          "requiresAnchoring": true
+        },
+        {
+          "trackable": 2,
+          "requiresAnchoring": true
+        },
+        {
+          "trackable": 3,
+          "requiresAnchoring": true
+        }
+      ]
+    },
+    "MPEG_media": {
+      "media": [
+        {
+          "name": "hello_xr grab pulse",
+          "autoplay": false,
+          "loop": false,
+          "alternatives": [
+            {
+              "mimeType": "haptics/hmpg",
+              "uri": "hello_xr_pulse.hmpg"
+            }
+          ]
+        },
+        {
+          "name": "hello_xr screen video",
+          "autoplay": false,
+          "loop": true,
+          "alternatives": [
+            {
+              "mimeType": "video/mp4",
+              "uri": "hello_xr_screen.mp4",
+              "tracks": [
+                {
+                  "track": "#track_ID=1",
+                  "codecs": "avc1.42C01E"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "MPEG_haptic": {
+      "hapticObjects": [
+        {
+          "accessors": [
+            6
+          ]
+        }
+      ]
+    }
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "hello_xr",
+      "nodes": [
+        0,
+        7,
+        9,
+        11,
+        13
+      ],
+      "extensions": {
+        "MPEG_scene_interactivity": {
+          "triggers": [
+            {
+              "type": 2,
+              "userInputDescription": "/user/hand/left/input/squeeze/value",
+              "nodes": [
+                10
+              ]
+            },
+            {
+              "type": 2,
+              "userInputDescription": "/user/hand/right/input/squeeze/value",
+              "nodes": [
+                12
+              ]
+            },
+            {
+              "type": 2,
+              "userInputDescription": "/user/hand/right/input/a/click"
+            },
+            {
+              "type": 2,
+              "userInputDescription": "/user/hand/right/input/b/click"
+            }
+          ],
+          "actions": [
+            {
+              "type": 1,
+              "nodes": [
+                10
+              ],
+              "transform": [
+                0.05,
+                0,
+                0,
+                0,
+                0,
+                0.05,
+                0,
+                0,
+                0,
+                0,
+                0.05,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "type": 7,
+              "hapticActionNodes": [
+                {
+                  "node": 10,
+                  "hapticObject": 0,
+                  "actionLocation": 2048,
+                  "hapticActionMedias": [
+                    {
+                      "mediaIndex": 0,
+                      "perceptionIndices": [
+                        0
+                      ],
+                      "hapticModality": [
+                        5
+                      ],
+                      "hapticControl": 0,
+                      "loop": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "nodes": [
+                10
+              ],
+              "transform": [
+                0.1,
+                0,
+                0,
+                0,
+                0,
+                0.1,
+                0,
+                0,
+                0,
+                0,
+                0.1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "type": 1,
+              "nodes": [
+                12
+              ],
+              "transform": [
+                0.05,
+                0,
+                0,
+                0,
+                0,
+                0.05,
+                0,
+                0,
+                0,
+                0,
+                0.05,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "type": 7,
+              "hapticActionNodes": [
+                {
+                  "node": 12,
+                  "hapticObject": 0,
+                  "actionLocation": 16384,
+                  "hapticActionMedias": [
+                    {
+                      "mediaIndex": 0,
+                      "perceptionIndices": [
+                        0
+                      ],
+                      "hapticModality": [
+                        5
+                      ],
+                      "hapticControl": 0,
+                      "loop": false
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": 1,
+              "nodes": [
+                12
+              ],
+              "transform": [
+                0.1,
+                0,
+                0,
+                0,
+                0,
+                0.1,
+                0,
+                0,
+                0,
+                0,
+                0.1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            },
+            {
+              "type": 4,
+              "media": 1,
+              "mediaControl": 0
+            },
+            {
+              "type": 4,
+              "media": 1,
+              "mediaControl": 1
+            }
+          ],
+          "behaviors": [
+            {
+              "triggers": [
+                0
+              ],
+              "actions": [
+                0,
+                1
+              ],
+              "triggersCombinationControl": "#0",
+              "triggersActivationControl": 1,
+              "actionsControl": 1
+            },
+            {
+              "triggers": [
+                0
+              ],
+              "actions": [
+                2
+              ],
+              "triggersCombinationControl": "#0",
+              "triggersActivationControl": 4,
+              "actionsControl": 0
+            },
+            {
+              "triggers": [
+                1
+              ],
+              "actions": [
+                3,
+                4
+              ],
+              "triggersCombinationControl": "#1",
+              "triggersActivationControl": 1,
+              "actionsControl": 1
+            },
+            {
+              "triggers": [
+                1
+              ],
+              "actions": [
+                5
+              ],
+              "triggersCombinationControl": "#1",
+              "triggersActivationControl": 4,
+              "actionsControl": 0
+            },
+            {
+              "triggers": [
+                2
+              ],
+              "actions": [
+                6
+              ],
+              "triggersCombinationControl": "#2",
+              "triggersActivationControl": 1,
+              "actionsControl": 0
+            },
+            {
+              "triggers": [
+                3
+              ],
+              "actions": [
+                7
+              ],
+              "triggersCombinationControl": "#3",
+              "triggersActivationControl": 1,
+              "actionsControl": 0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Local",
+      "mesh": 0,
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "name": "VideoScreen",
+      "mesh": 1,
+      "translation": [
+        0.0,
+        1.5,
+        -3.5
+      ]
+    },
+    {
+      "name": "Stage",
+      "mesh": 0,
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "name": "StageLeft",
+      "mesh": 0,
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "translation": [
+        -2.0,
+        0.0,
+        -2.0
+      ]
+    },
+    {
+      "name": "StageRight",
+      "mesh": 0,
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "translation": [
+        2.0,
+        0.0,
+        -2.0
+      ]
+    },
+    {
+      "name": "StageLeftRotated",
+      "mesh": 0,
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "translation": [
+        -2.0,
+        0.5,
+        -2.0
+      ],
+      "rotation": [
+        0.0,
+        0.4997701026431024,
+        0.0,
+        0.866158094405463
+      ]
+    },
+    {
+      "name": "StageRightRotated",
+      "mesh": 0,
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "translation": [
+        2.0,
+        0.5,
+        -2.0
+      ],
+      "rotation": [
+        0.0,
+        -0.4997701026431024,
+        0.0,
+        0.866158094405463
+      ]
+    },
+    {
+      "name": "StageAnchor",
+      "children": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        1
+      ],
+      "extensions": {
+        "MPEG_anchor": {
+          "anchor": 0
+        }
+      }
+    },
+    {
+      "name": "ViewFront",
+      "mesh": 0,
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        -2.0
+      ]
+    },
+    {
+      "name": "ViewerAnchor",
+      "children": [
+        8
+      ],
+      "extensions": {
+        "MPEG_anchor": {
+          "anchor": 1
+        }
+      }
+    },
+    {
+      "name": "LeftHandCube",
+      "mesh": 0,
+      "scale": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "name": "LeftHandAnchor",
+      "children": [
+        10
+      ],
+      "extensions": {
+        "MPEG_anchor": {
+          "anchor": 2
+        }
+      }
+    },
+    {
+      "name": "RightHandCube",
+      "mesh": 0,
+      "scale": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "name": "RightHandAnchor",
+      "children": [
+        12
+      ],
+      "extensions": {
+        "MPEG_anchor": {
+          "anchor": 3
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Cube",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "COLOR_0": 2
+          },
+          "material": 0,
+          "mode": 4
+        }
+      ]
+    },
+    {
+      "name": "Screen",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 3,
+            "TEXCOORD_0": 4
+          },
+          "indices": 5,
+          "material": 1,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "VertexColorUnlit",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extensions": {
+        "KHR_materials_unlit": {}
+      }
+    },
+    {
+      "name": "VideoScreenUnlit",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extensions": {
+        "KHR_materials_unlit": {}
+      }
+    }
+  ],
+  "textures": [
+    {
+      "name": "VideoScreen",
+      "sampler": 0,
+      "source": 0,
+      "extensions": {
+        "MPEG_texture_video": {
+          "accessor": 7,
+          "width": 640,
+          "height": 360,
+          "format": "RGB"
+        }
+      }
+    }
+  ],
+  "images": [
+    {
+      "name": "VideoScreenPoster",
+      "uri": "hello_xr_screen_poster.png",
+      "mimeType": "image/png"
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9729,
+      "wrapS": 33071,
+      "wrapT": 33071
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC3",
+      "min": [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      "max": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC3",
+      "min": [
+        -0.8,
+        -0.45,
+        0.0
+      ],
+      "max": [
+        0.8,
+        0.45,
+        0.0
+      ]
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5123,
+      "count": 6,
+      "type": "SCALAR"
+    },
+    {
+      "name": "hello_xr grab pulse (HMPG bytes)",
+      "bufferView": 6,
+      "extensions": {
+        "MPEG_accessor_timed": {
+          "immutable": true
+        }
+      },
+      "componentType": 5121,
+      "count": 244,
+      "type": "SCALAR"
+    },
+    {
+      "name": "hello_xr screen video (decoded RGB frames)",
+      "bufferView": 7,
+      "extensions": {
+        "MPEG_accessor_timed": {
+          "immutable": true,
+          "suggestedUpdateRate": 30.0
+        }
+      },
+      "componentType": 5121,
+      "normalized": true,
+      "count": 230400,
+      "type": "VEC3"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 432,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 432,
+      "byteLength": 432,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 864,
+      "byteLength": 432,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1296,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1344,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1376,
+      "byteLength": 12,
+      "target": 34963
+    },
+    {
+      "buffer": 1,
+      "byteLength": 244
+    },
+    {
+      "buffer": 2,
+      "byteLength": 691200
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 1388,
+      "uri": "data:application/octet-stream;base64,AAAAvwAAAL8AAAC/AAAAvwAAAL8AAAA/AAAAvwAAAD8AAAA/AAAAvwAAAL8AAAC/AAAAvwAAAD8AAAA/AAAAvwAAAD8AAAC/AAAAPwAAAL8AAAC/AAAAPwAAAD8AAAC/AAAAPwAAAD8AAAA/AAAAPwAAAL8AAAC/AAAAPwAAAD8AAAA/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAC/AAAAPwAAAL8AAAC/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAC/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAA/AAAAvwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAD8AAAC/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAC/AAAAvwAAAL8AAAC/AAAAvwAAAD8AAAC/AAAAPwAAAD8AAAC/AAAAvwAAAL8AAAC/AAAAPwAAAD8AAAC/AAAAPwAAAL8AAAC/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAD8AAAA/AACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPgAAAAAAAAAAAACAPgAAAAAAAAAAAACAPgAAAAAAAAAAAACAPgAAAAAAAAAAAACAPgAAAAAAAAAAAACAPgAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD4AAAAAAAAAAAAAgD4AAAAAAAAAAAAAgD4AAAAAAAAAAAAAgD4AAAAAAAAAAAAAgD4AAAAAAAAAAAAAgD4AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA+AAAAAAAAAAAAAIA+AAAAAAAAAAAAAIA+AAAAAAAAAAAAAIA+AAAAAAAAAAAAAIA+AAAAAAAAAAAAAIA+AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/zcxMv2Zm5r4AAAAAzcxMP2Zm5r4AAAAAzcxMP2Zm5j4AAAAAzcxMv2Zm5j4AAAAAAAAAAAAAgD8AAIA/AACAPwAAgD8AAAAAAAAAAAAAAAAAAAEAAgAAAAIAAwA="
+    },
+    {
+      "byteLength": 488,
+      "extensions": {
+        "MPEG_buffer_circular": {
+          "media": 0,
+          "count": 2
+        }
+      }
+    },
+    {
+      "byteLength": 2073600,
+      "extensions": {
+        "MPEG_buffer_circular": {
+          "media": 1,
+          "count": 3,
+          "tracks": [
+            0
+          ]
+        }
+      }
+    }
+  ]
+}
