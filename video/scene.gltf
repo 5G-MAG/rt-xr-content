@@ -26,6 +26,7 @@
 							"uri":"bbb.avc.mp4"
 						}
 					],
+					"controls":true,
 					"autoplay":true,
 					"loop":true
 				}
