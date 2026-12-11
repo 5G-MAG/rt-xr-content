@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from gltf_mpeg_media.model import AUDIO, VIDEO, ProbeError
+from gltf_mpeg_media.model import AUDIO, METADATA, VIDEO, ProbeError
 from gltf_mpeg_media.probe import probe
 from gltf_mpeg_media.probe.mp4box import parse_info
 from gltf_mpeg_media.probe.mpd import parse_mpd
@@ -28,6 +28,22 @@ def test_mp4_combined_skips_systems_tracks():
     assert video.fragment == "#track_ID=201"
     assert (video.width, video.height, video.fps) == (640, 360, 24.0)
     assert (audio.sample_rate, audio.channels) == (48000, 1)
+
+
+def test_mp4_timed_metadata_tracks():
+    tracks = parse_info(info("metadata_tracks.info.txt"))
+    assert [(t.kind, t.id, t.codecs, t.fragment) for t in tracks] == [
+        (METADATA, "1", "glat", "#track_ID=1"),
+        (METADATA, "2", "mett", "#track_ID=2"),
+        (METADATA, "3", "vcor", "#track_ID=3"),
+        (METADATA, "4", "post", "#track_ID=4"),
+    ]
+
+
+def test_mp4_metadata_only_mime(monkeypatch):
+    from gltf_mpeg_media.probe import mp4box
+    monkeypatch.setattr(mp4box, "run_info", lambda path, mp4box="MP4Box": info("metadata_tracks.info.txt"))
+    assert mp4box.probe_mp4("x.mp4", "x.mp4").mime_type == "application/mp4"
 
 
 def test_mp4_fragmented_frame_rate():
