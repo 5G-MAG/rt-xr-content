@@ -102,9 +102,26 @@ Click <a href="lights_punctual"><b>here</a></b> to access the directory which co
 <tr>
 </table>
 
+### Assets to testing RECOMMENDED VIEWPORT
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="viewport_recommended" src="viewport_recommended/metadata/viewport_recommended.jpg"  alt="viewport_recommended"/>
+</td>
+<td>
+Click <a href="viewport_recommended"><b>here</a></b> to access the directory which contains scenes whose <b>camera follows a timed recommended viewport</b> (MPEG_viewport_recommended: timed translation, rotation and camera parameters)<br>
+</td>
+<tr>
+</table>
+
 ## Media configurations
 
-The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`, `MPEG_lights_punctual`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
+The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`, `MPEG_lights_punctual`, `MPEG_viewport_recommended`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
 
 Last checked: 2026-11-03.
 
@@ -136,6 +153,10 @@ Last checked: 2026-11-03.
 | `animation_timing/animation_timing` | 0 `animation_timing.mp4` | MP4 | timed metadata (`glat`) | 1 (track 0) | yes | MPEG_animation_timing (scene) | on / on | autoplay |
 | `lights_punctual/lights_punctual` | 0 `lights_punctual.mp4` | MP4 | 3 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_lights_punctual: lamp color, spot intensity and range | on / on | autoplay |
 | `lights_punctual/lights_punctual_flat` | 0 `lights_punctual.mp4` | MP4 | 3 timed metadata (`tacc`) | 1 (track 0) | yes | MPEG_lights_punctual: lamp color | on / on | autoplay |
+| `viewport_recommended/viewport_recommended` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_viewport_recommended: translation, rotation, perspective parameters | on / on | autoplay |
+| `viewport_recommended/viewport_recommended_ortho` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 3) | yes | MPEG_viewport_recommended: translation, rotation, orthographic parameters | on / on | autoplay |
+| `viewport_recommended/viewport_recommended_pose` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 2, one per track (tracks 0, 1) | yes | MPEG_viewport_recommended: translation, rotation | on / on | autoplay |
+| `viewport_recommended/viewport_recommended_type_mismatch` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_viewport_recommended: translation, rotation, perspective parameters | on / on | autoplay |
 
 Notes:
 - "auto" means the buffer has no `tracks`: the media pipeline picks the media's track of the matching kind.
