@@ -35,7 +35,7 @@ ISO/IEC 23090-14 defines no carriage for these accessors (5.5.1.3 NOTE). The tra
 - Each sample holds a whole number of accessor elements: big-endian floats, one element here.
 - Each accessor has its own circular buffer and track, with a timed accessor information header.
 
-Other players will not read these tracks. A proposal to standardise this carriage is being prepared for MPEG.
+Other players will not read these tracks.
 
 The extension is on the scene object, as 5.5.1.1 requires. Each scene lists all four tracks in `MPEG_media`; a scene uses three of them, or two for the pose scene.
 
