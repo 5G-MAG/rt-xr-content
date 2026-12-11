@@ -8,6 +8,7 @@
        | nodes[n]        MPEG_audio_spatial.sources[] {accessors: [a], ...}
        | scenes[s]       MPEG_animation_timing {accessor: a}        (timed metadata track 'glat')
        | (file)          MPEG_lights_punctual.lights[] {light, nature, color_accessor: a, ...}   (tracks 'tacc')
+       | scenes[s]       MPEG_viewport_recommended {translation: a, rotation: a, parameters: a}  (tracks 'tacc')
 """
 
 import logging
@@ -334,6 +335,40 @@ class Packager:
         self._use(G.MPEG_LIGHTS_PUNCTUAL)
         return entry
 
+    def bind_viewport_recommended(self, scene=None, name=None, type_=None, translation=None, rotation=None,
+                                  parameters=None, header=True, update_rate=None):
+        """MPEG_viewport_recommended (5.5.1) on `scene` (index, name, or the default scene).
+
+        `translation` (FLOAT VEC3), `rotation` (FLOAT VEC4, unit quaternion x, y, z, w) and `parameters` (FLOAT VEC4:
+        aspectRatio, yfov, zfar, znear for a perspective camera; xmag, ymag, zfar, znear for an orthographic one) are
+        each None or (media index, track index) of a float timed metadata track. `type_` is "perspective" or
+        "orthographic"; Table 19 defaults it to perspective. Returns the extension object.
+        """
+        if type_ is not None and type_ not in ("perspective", "orthographic"):
+            raise ValueError(f"unknown camera type {type_} (expected perspective or orthographic)")
+        if translation is None and rotation is None and parameters is None:
+            raise ValueError("MPEG_viewport_recommended needs at least one of translation, rotation, parameters")
+        scene_index = self._scene_index(scene)
+        scene_obj = self.gltf["scenes"][scene_index]
+        if G.ext(scene_obj, G.MPEG_VIEWPORT_RECOMMENDED) is not None:
+            raise ValueError(f"scene {scene_index} already has MPEG_viewport_recommended")
+        viewport = {}
+        if name:
+            viewport["name"] = name
+        if type_:
+            viewport["type"] = type_
+        for key, binding, accessor_type in (("translation", translation, "VEC3"), ("rotation", rotation, "VEC4"),
+                                            ("parameters", parameters, "VEC4")):
+            if binding is None:
+                continue
+            media_index, track = binding
+            viewport[key] = self.bind_metadata(media_index, 1, track=track, component_type="FLOAT",
+                                               accessor_type=accessor_type, header=header, update_rate=update_rate,
+                                               label=f"MPEG_viewport_recommended.{key}")
+        G.set_ext(scene_obj, G.MPEG_VIEWPORT_RECOMMENDED, viewport)
+        self._use(G.MPEG_VIEWPORT_RECOMMENDED)
+        return viewport
+
     def _scene_index(self, scene):
         scenes = self.gltf.get("scenes", [])
         if not scenes:
@@ -372,6 +407,8 @@ def strip(gltf):
     for scene in gltf.get("scenes", []):
         G.del_ext(scene, G.MPEG_ANIMATION_TIMING)
     G.del_ext(gltf, G.MPEG_LIGHTS_PUNCTUAL)
+    for scene in gltf.get("scenes", []):
+        G.del_ext(scene, G.MPEG_VIEWPORT_RECOMMENDED)
     for key in ("nodes", "scenes", "cameras"):
         for o in gltf.get(key, []):
             spatial = G.ext(o, G.MPEG_AUDIO_SPATIAL)

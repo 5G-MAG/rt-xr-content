@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/viewport_recommended.jpg",
+    "name": "viewport_recommended",
+    "path": "viewport_recommended.gltf",
+    "summary": "MPEG_viewport_recommended with a perspective camera: timed translation, rotation and camera parameters ('tacc' timed metadata tracks, 20 s loop). The camera orbits a ring of pillars, zooms in, and its far plane clips the far pillars. README.md gives the expected result."
+}
