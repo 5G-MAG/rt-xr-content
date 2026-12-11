@@ -7,6 +7,7 @@
       <- textures[x]     MPEG_texture_video {accessor: a, width, height, format}
        | nodes[n]        MPEG_audio_spatial.sources[] {accessors: [a], ...}
        | scenes[s]       MPEG_animation_timing {accessor: a}        (timed metadata track 'glat')
+       | (file)          MPEG_lights_punctual.lights[] {light, nature, color_accessor: a, ...}   (tracks 'tacc')
 """
 
 import logging
@@ -31,6 +32,9 @@ VIDEO_FORMATS = {
 }
 
 TEXTURE_SLOTS = ("baseColorTexture", "emissiveTexture")
+
+# Table 58 and JSON schema A.16
+LIGHT_NATURES = ("PHYSICAL", "VIRTUAL", "PHYSICAL_VIRTUAL", "UNSPECIFIED")
 
 COMPONENT_TYPES = {
     "BYTE": BYTE,
@@ -296,6 +300,40 @@ class Packager:
         self._use(G.MPEG_ANIMATION_TIMING)
         return accessor
 
+    def bind_light_punctual(self, light, nature="VIRTUAL", color=None, intensity=None, range_=None, header=True,
+                            update_rate=None):
+        """Add a light to MPEG_lights_punctual (8.4.2.2), in the lights array of the JSON schema (A.16).
+
+        `light` is the index or name of a KHR_lights_punctual light. `color`, `intensity` and `range_` are each None
+        (the KHR value stays constant) or (media index, track index) of a float timed metadata track: FLOAT VEC3 for
+        the color, FLOAT SCALAR for the intensity and the range. Each gets its own circular buffer and accessor.
+        Returns the light entry.
+        """
+        if nature not in LIGHT_NATURES:
+            raise ValueError(f"unknown nature {nature} (expected one of {', '.join(LIGHT_NATURES)})")
+        khr = G.ext(self.gltf, G.KHR_LIGHTS_PUNCTUAL) or {}
+        lights = khr.get("lights", [])
+        if isinstance(light, str):
+            names = [i for i, l in enumerate(lights) if l.get("name") == light]
+            if len(names) != 1:
+                raise ValueError(f"KHR_lights_punctual light '{light}': {len(names)} match(es)")
+            light = names[0]
+        if not 0 <= light < len(lights):
+            raise ValueError(f"KHR_lights_punctual has no light {light}")
+        entry = {"light": light, "nature": nature}
+        for key, binding, type_ in (("color_accessor", color, "VEC3"), ("intensity_accessor", intensity, "SCALAR"),
+                                    ("range_accessor", range_, "SCALAR")):
+            if binding is None:
+                continue
+            media_index, track = binding
+            entry[key] = self.bind_metadata(media_index, 1, track=track, component_type="FLOAT", accessor_type=type_,
+                                            header=header, update_rate=update_rate,
+                                            label=f"MPEG_lights_punctual.light[{light}].{key}")
+        exts = self.gltf.setdefault("extensions", {})
+        exts.setdefault(G.MPEG_LIGHTS_PUNCTUAL, {}).setdefault("lights", []).append(entry)
+        self._use(G.MPEG_LIGHTS_PUNCTUAL)
+        return entry
+
     def _scene_index(self, scene):
         scenes = self.gltf.get("scenes", [])
         if not scenes:
@@ -333,6 +371,7 @@ def strip(gltf):
     """Remove every MPEG media chain object, keeping fallback textures and other extensions."""
     for scene in gltf.get("scenes", []):
         G.del_ext(scene, G.MPEG_ANIMATION_TIMING)
+    G.del_ext(gltf, G.MPEG_LIGHTS_PUNCTUAL)
     for key in ("nodes", "scenes", "cameras"):
         for o in gltf.get(key, []):
             spatial = G.ext(o, G.MPEG_AUDIO_SPATIAL)

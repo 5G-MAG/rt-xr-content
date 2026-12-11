@@ -257,3 +257,59 @@ def test_strip_removes_animation_timing():
     p.bind_animation_timing(p.add_media([meta_mp4()]), count=17)
     strip(g)
     assert g == original
+
+
+# -- MPEG_lights_punctual ------------------------------------------------------------------
+
+def lit_scene():
+    g = scene()
+    g["extensions"] = {"KHR_lights_punctual": {"lights": [{"name": "lamp", "type": "point", "intensity": 3},
+                                                          {"name": "spot", "type": "spot", "spot": {}}]}}
+    g["extensionsUsed"].append("KHR_lights_punctual")
+    return g
+
+
+def test_light_punctual_entries_follow_the_schema():
+    g = lit_scene()
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc", "tacc", "tacc"))], loop=True)
+    lamp = p.bind_light_punctual("lamp", color=(m, 0))
+    spot = p.bind_light_punctual(1, nature="UNSPECIFIED", intensity=(m, 1), range_=(m, 2))
+    p.bind_light_punctual("lamp", nature="PHYSICAL")  # constant values only
+
+    lights = g["extensions"]["MPEG_lights_punctual"]["lights"]
+    assert lights[0] == lamp and lights[1] == spot
+    assert lights[2] == {"light": 0, "nature": "PHYSICAL"}
+    assert set(lamp) == {"light", "nature", "color_accessor"} and lamp["nature"] == "VIRTUAL"
+    color = g["accessors"][lamp["color_accessor"]]
+    assert (color["componentType"], color["type"], color["count"]) == (FLOAT, "VEC3", 1)
+    for key in ("intensity_accessor", "range_accessor"):
+        a = g["accessors"][spot[key]]
+        assert (a["componentType"], a["type"], a["count"]) == (FLOAT, "SCALAR", 1)
+    tracks = [g["buffers"][g["bufferViews"][g["accessors"][e[k]]["bufferView"]]["buffer"]]
+              ["extensions"]["MPEG_buffer_circular"]["tracks"]
+              for e, k in ((lamp, "color_accessor"), (spot, "intensity_accessor"), (spot, "range_accessor"))]
+    assert tracks == [[0], [1], [2]]
+    assert "MPEG_lights_punctual" in g["extensionsUsed"]
+
+
+def test_light_punctual_errors():
+    p = Packager(lit_scene())
+    with pytest.raises(ValueError, match="nature"):
+        p.bind_light_punctual(0, nature="SUN")
+    with pytest.raises(ValueError, match="no light 5"):
+        p.bind_light_punctual(5)
+    with pytest.raises(ValueError, match="0 match"):
+        p.bind_light_punctual("moon")
+
+
+def test_strip_removes_lights_punctual_and_reindexes():
+    original = lit_scene()
+    g = copy.deepcopy(original)
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc",))])
+    entry = p.bind_light_punctual("lamp", color=(m, 0))
+    # index remapping (G.remove) sees the light's accessors
+    assert (entry, "color_accessor") in [(c, k) for c, k in G.references(g, "accessors")]
+    strip(g)
+    assert g == original
