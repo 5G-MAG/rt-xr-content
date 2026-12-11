@@ -29,6 +29,8 @@ demonstrates interactivity using TRIGGER_COLLISION to activate ACTION_SET_MATERI
 ### Summary
 demonstrates interactivity behavior using TRIGGER_VISIBILTIY to activate ACTION_MEDIA
 
+The media have no `controls` on purpose: playback is demonstrated through the interactivity trigger.
+
 
 ### Extensions used
 
@@ -55,6 +57,8 @@ demonstrates interactivity behavior using TRIGGER_VISIBILTIY to activate ACTION_
 ### Summary
 demonstrates interactivity using TRIGGER_PROXIMITY to activate ACTION_ANIMATION and ACTION_MEDIA
 
+The media have no `controls` on purpose: playback is demonstrated through the interactivity trigger.
+
 
 ### Extensions used
 
@@ -79,6 +83,8 @@ demonstrates interactivity using TRIGGER_PROXIMITY to activate ACTION_ANIMATION 
 
 ### Summary
 demonstrates interactivity using TRIGGER_USER_INPUT to activate ACTION_ANIMATION
+
+The media have no `controls` on purpose: this scene demonstrates interactivity, not media controls.
 
 
 ### Extensions used

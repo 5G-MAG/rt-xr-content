@@ -1283,7 +1283,6 @@
                 ],
                 "loop": false,
                 "name": "media_0",
-                "controls": true,
                 "autoplay": false
             },
             {
@@ -1295,7 +1294,6 @@
                 ],
                 "loop": false,
                 "name": "media_1",
-                "controls": true,
                 "autoplay": false
             },
             {
@@ -1307,7 +1305,6 @@
                 ],
                 "loop": false,
                 "name": "media_2",
-                "controls": true,
                 "autoplay": false
             }
         ]
