@@ -40,11 +40,13 @@ Other players will not read these tracks.
 
 ### Two shapes of MPEG_lights_punctual
 
-Table 58 and the JSON schema (A.16) disagree:
+In the second edition of ISO/IEC 23090-14, Table 58 and the JSON schema (A.16) disagree:
 - **Table 58** lists `light`, `nature` and the accessors directly in the file-level extension, so there is one light per file, with `nature` as a number (PHYSICAL = 0 …).
 - **The schema** wraps them in a `lights` array, with `nature` as a string (`"PHYSICAL"` …).
 
-The main scene follows the schema; `lights_punctual_flat.gltf` keeps the flat shape. All scenes write `nature` as a string, as the schema does. The XR player reads both shapes from the rt-xr-gITFast branch `feature/lights-punctual-array` on. Before it, the player reads only the flat shape.
+Amendment 1 (FDAM, WG 03 N01800) settles it in favour of the schema: Table 58 becomes a `lights` array, and the light is defined in a new Table 67.
+
+The main scene follows that shape. `lights_punctual_flat.gltf` keeps the second-edition Table 58 shape, for players and content that predate the amendment. All scenes write `nature` as a string, as the schema does. The XR player reads both shapes from the rt-xr-gITFast branch `feature/lights-punctual-array` on. Before it, the player reads only the flat shape.
 
 ### Files
 
