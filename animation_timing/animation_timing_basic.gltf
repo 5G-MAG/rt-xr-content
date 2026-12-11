@@ -1,0 +1,519 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "rt-xr-content make_animation_timing.py"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "animation_timing",
+      "nodes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "extensions": {
+        "MPEG_animation_timing": {
+          "accessor": 15
+        }
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "name": "spin",
+      "mesh": 0,
+      "translation": [
+        -0.4,
+        1.2,
+        0
+      ]
+    },
+    {
+      "name": "slide",
+      "mesh": 1,
+      "translation": [
+        0,
+        1.2,
+        0
+      ]
+    },
+    {
+      "name": "pulse",
+      "mesh": 2,
+      "translation": [
+        0.4,
+        1.2,
+        0
+      ]
+    },
+    {
+      "name": "camera",
+      "camera": 0,
+      "translation": [
+        0,
+        1.2,
+        3.5
+      ]
+    }
+  ],
+  "meshes": [
+    {
+      "name": "red",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 1,
+            "NORMAL": 2
+          },
+          "indices": 0,
+          "material": 0
+        }
+      ]
+    },
+    {
+      "name": "green",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 4,
+            "NORMAL": 5
+          },
+          "indices": 3,
+          "material": 1
+        }
+      ]
+    },
+    {
+      "name": "blue",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 7,
+            "NORMAL": 8
+          },
+          "indices": 6,
+          "material": 2
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "red",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.9,
+          0.15,
+          0.15,
+          1
+        ]
+      },
+      "extensions": {
+        "KHR_materials_unlit": {}
+      }
+    },
+    {
+      "name": "green",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.15,
+          0.8,
+          0.2,
+          1
+        ]
+      },
+      "extensions": {
+        "KHR_materials_unlit": {}
+      }
+    },
+    {
+      "name": "blue",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.2,
+          0.35,
+          0.95,
+          1
+        ]
+      },
+      "extensions": {
+        "KHR_materials_unlit": {}
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5123,
+      "count": 36,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3",
+      "min": [
+        -0.125,
+        -0.125,
+        -0.125
+      ],
+      "max": [
+        0.125,
+        0.125,
+        0.125
+      ]
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 36,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3",
+      "min": [
+        -0.125,
+        -0.125,
+        -0.125
+      ],
+      "max": [
+        0.125,
+        0.125,
+        0.125
+      ]
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5123,
+      "count": 36,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3",
+      "min": [
+        -0.125,
+        -0.125,
+        -0.125
+      ],
+      "max": [
+        0.125,
+        0.125,
+        0.125
+      ]
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5126,
+      "count": 5,
+      "type": "SCALAR",
+      "min": [
+        0.0
+      ],
+      "max": [
+        4.0
+      ]
+    },
+    {
+      "bufferView": 10,
+      "componentType": 5126,
+      "count": 5,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 11,
+      "componentType": 5126,
+      "count": 5,
+      "type": "SCALAR",
+      "min": [
+        0.0
+      ],
+      "max": [
+        4.0
+      ]
+    },
+    {
+      "bufferView": 12,
+      "componentType": 5126,
+      "count": 5,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 13,
+      "componentType": 5126,
+      "count": 5,
+      "type": "SCALAR",
+      "min": [
+        0.0
+      ],
+      "max": [
+        4.0
+      ]
+    },
+    {
+      "bufferView": 14,
+      "componentType": 5126,
+      "count": 5,
+      "type": "VEC3"
+    },
+    {
+      "name": "animation_timing_basic animation timing.animation_timing",
+      "bufferView": 16,
+      "byteOffset": 0,
+      "componentType": 5120,
+      "normalized": false,
+      "count": 69,
+      "type": "SCALAR",
+      "extensions": {
+        "MPEG_accessor_timed": {
+          "immutable": true,
+          "suggestedUpdateRate": 25.0,
+          "bufferView": 15
+        }
+      }
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 72,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 72,
+      "byteLength": 288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 360,
+      "byteLength": 288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 648,
+      "byteLength": 72,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 720,
+      "byteLength": 288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1008,
+      "byteLength": 288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1296,
+      "byteLength": 72,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1368,
+      "byteLength": 288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1656,
+      "byteLength": 288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1944,
+      "byteLength": 20
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1964,
+      "byteLength": 80
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2044,
+      "byteLength": 20
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2064,
+      "byteLength": 60
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2124,
+      "byteLength": 20
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2144,
+      "byteLength": 60
+    },
+    {
+      "name": "animation_timing_basic animation timing.animation_timing.header",
+      "buffer": 1,
+      "byteOffset": 0,
+      "byteLength": 26
+    },
+    {
+      "name": "animation_timing_basic animation timing.animation_timing.frame",
+      "buffer": 1,
+      "byteOffset": 28,
+      "byteLength": 69
+    }
+  ],
+  "animations": [
+    {
+      "name": "spin",
+      "samplers": [
+        {
+          "input": 9,
+          "output": 10,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 0,
+            "path": "rotation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "slide",
+      "samplers": [
+        {
+          "input": 11,
+          "output": 12,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 1,
+            "path": "translation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "pulse",
+      "samplers": [
+        {
+          "input": 13,
+          "output": 14,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 2,
+            "path": "scale"
+          }
+        }
+      ]
+    }
+  ],
+  "cameras": [
+    {
+      "type": "perspective",
+      "perspective": {
+        "yfov": 0.8,
+        "znear": 0.05,
+        "zfar": 50,
+        "aspectRatio": 1.78
+      }
+    }
+  ],
+  "extensionsUsed": [
+    "KHR_materials_unlit",
+    "MPEG_media",
+    "MPEG_buffer_circular",
+    "MPEG_accessor_timed",
+    "MPEG_animation_timing"
+  ],
+  "buffers": [
+    {
+      "byteLength": 2204,
+      "uri": "data:application/octet-stream;base64,AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcAAAAAPgAAAL4AAAC+AAAAPgAAAD4AAAC+AAAAPgAAAD4AAAA+AAAAPgAAAL4AAAA+AAAAvgAAAL4AAAA+AAAAvgAAAD4AAAA+AAAAvgAAAD4AAAC+AAAAvgAAAL4AAAC+AAAAvgAAAD4AAAC+AAAAvgAAAD4AAAA+AAAAPgAAAD4AAAA+AAAAPgAAAD4AAAC+AAAAvgAAAL4AAAA+AAAAvgAAAL4AAAC+AAAAPgAAAL4AAAC+AAAAPgAAAL4AAAA+AAAAvgAAAL4AAAA+AAAAPgAAAL4AAAA+AAAAPgAAAD4AAAA+AAAAvgAAAD4AAAA+AAAAPgAAAL4AAAC+AAAAvgAAAL4AAAC+AAAAvgAAAD4AAAC+AAAAPgAAAD4AAAC+AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcAAAAAPgAAAL4AAAC+AAAAPgAAAD4AAAC+AAAAPgAAAD4AAAA+AAAAPgAAAL4AAAA+AAAAvgAAAL4AAAA+AAAAvgAAAD4AAAA+AAAAvgAAAD4AAAC+AAAAvgAAAL4AAAC+AAAAvgAAAD4AAAC+AAAAvgAAAD4AAAA+AAAAPgAAAD4AAAA+AAAAPgAAAD4AAAC+AAAAvgAAAL4AAAA+AAAAvgAAAL4AAAC+AAAAPgAAAL4AAAC+AAAAPgAAAL4AAAA+AAAAvgAAAL4AAAA+AAAAPgAAAL4AAAA+AAAAPgAAAD4AAAA+AAAAvgAAAD4AAAA+AAAAPgAAAL4AAAC+AAAAvgAAAL4AAAC+AAAAvgAAAD4AAAC+AAAAPgAAAD4AAAC+AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcAAAAAPgAAAL4AAAC+AAAAPgAAAD4AAAC+AAAAPgAAAD4AAAA+AAAAPgAAAL4AAAA+AAAAvgAAAL4AAAA+AAAAvgAAAD4AAAA+AAAAvgAAAD4AAAC+AAAAvgAAAL4AAAC+AAAAvgAAAD4AAAC+AAAAvgAAAD4AAAA+AAAAPgAAAD4AAAA+AAAAPgAAAD4AAAC+AAAAvgAAAL4AAAA+AAAAvgAAAL4AAAC+AAAAPgAAAL4AAAC+AAAAPgAAAL4AAAA+AAAAvgAAAL4AAAA+AAAAPgAAAL4AAAA+AAAAPgAAAD4AAAA+AAAAvgAAAD4AAAA+AAAAPgAAAL4AAAC+AAAAvgAAAL4AAAC+AAAAvgAAAD4AAAC+AAAAPgAAAD4AAAC+AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAgD8AAABAAABAQAAAgEAAAAAAAAAAAAAAAAAAAIA/AAAAANo5Dj8AAAAAMdtUPwAAAABeg2w/AAAAABXvwz4AAAAAvhR7PwAAAADCxUe+AAAAAPMENT8AAAAA8wQ1vwAAAAAAAIA/AAAAQAAAQEAAAIBAAAAAADMzcz8AAAAAAAAAAM3MjD8AAAAAAAAAAAAAoD8AAAAAAAAAADMzsz8AAAAAAAAAAGZmxj8AAAAAAAAAAAAAgD8AAABAAABAQAAAgECamRk/mpkZP5qZGT/NzEw/zcxMP83MTD8AAIA/AACAPwAAgD+amZk/mpmZP5qZmT8zM7M/MzOzPzMzsz8="
+    },
+    {
+      "name": "animation_timing_basic animation timing.animation_timing.buffer",
+      "byteLength": 388,
+      "extensions": {
+        "MPEG_buffer_circular": {
+          "count": 4,
+          "media": 0,
+          "tracks": [
+            0
+          ]
+        }
+      }
+    }
+  ],
+  "extensions": {
+    "MPEG_media": {
+      "media": [
+        {
+          "name": "animation_timing_basic animation timing",
+          "autoplay": true,
+          "loop": true,
+          "alternatives": [
+            {
+              "uri": "animation_timing_basic.mp4",
+              "mimeType": "application/mp4",
+              "tracks": [
+                {
+                  "track": "#track_ID=1",
+                  "codecs": "glat"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
