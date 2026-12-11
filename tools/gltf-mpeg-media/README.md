@@ -163,6 +163,7 @@ Use a Python that can load `libgpac`. On macOS, Xcode's `python3` cannot; Homebr
 
 Notes:
 - The sample entry type is passed to GPAC as the codec ID. GPAC writes an unknown codec ID as a generic sample entry with that 4CC, and the decoder configuration as the entry fields. `mett` is written by GPAC natively.
+- The output is reproducible. The movie, track and media headers get a fixed date: `SOURCE_DATE_EPOCH`, or 1970-01-01 when it is not set. Rerunning on an unchanged timeline gives the same file.
 - The optional `GLTFPatchConfigBox` of `mett` (7.2.2) is not written.
 - `MP4Box -info` reports "Unknown box type glat in parent stsd" for the generic entries. This is informative only.
 

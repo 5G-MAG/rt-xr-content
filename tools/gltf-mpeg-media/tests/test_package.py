@@ -98,3 +98,16 @@ def test_samples_round_trip(muxed):
 def _hexdump(dump):
     # ffprobe: "00000000: 0001 0203 ...  ascii" per line of 16 bytes
     return b"".join(bytes.fromhex(line.split(":", 1)[1][:40].replace(" ", "")) for line in dump.strip().splitlines())
+
+
+def test_output_does_not_depend_on_when_it_is_made(tmp_path, monkeypatch):
+    import time
+    monkeypatch.delenv("SOURCE_DATE_EPOCH", raising=False)
+    tracks = T.parse(TIMELINE)
+    first, second = tmp_path / "a.mp4", tmp_path / "b.mp4"
+    gpac_mux.mux(tracks, first)
+    time.sleep(1.1)
+    gpac_mux.mux(tracks, second)
+    assert first.read_bytes() == second.read_bytes()
+    gpac_mux.mux(tracks, second, date=1765411200)  # 2025-12-11
+    assert first.read_bytes() != second.read_bytes()

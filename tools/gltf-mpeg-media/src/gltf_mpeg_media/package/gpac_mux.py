@@ -139,11 +139,62 @@ def _copy_into(dst, data):
     ctypes.memmove(address, bytes(data), len(data))
 
 
+# seconds between 1904-01-01 (ISOBMFF dates) and 1970-01-01 (Unix time)
+MP4_EPOCH_OFFSET = 2082844800
+
+
+def _mp4_time(date):
+    if date is None:
+        date = int(os.environ.get("SOURCE_DATE_EPOCH", "0"))
+    # mp4mx only applies non-zero dates; 1970-01-01 is non-zero in ISOBMFF time
+    return int(date) + MP4_EPOCH_OFFSET
+
+
+def _set_dates(path, mp4_time):
+    """Set the creation and modification dates of the movie, track and media headers (mvhd, tkhd, mdhd).
+
+    mp4mx applies the dates it is given to the movie header only; the track and media headers get the current time.
+    The output is not fragmented (moov holds every header), and the date fields keep their size.
+    """
+    data = bytearray(Path(path).read_bytes())
+
+    def boxes(start, end):
+        while start + 8 <= end:
+            size = int.from_bytes(data[start:start + 4], "big")
+            kind = bytes(data[start + 4:start + 8])
+            header = 8
+            if size == 1:
+                size, header = int.from_bytes(data[start + 8:start + 16], "big"), 16
+            elif size == 0:
+                size = end - start
+            if size < header:
+                raise RuntimeError(f"{path}: invalid box size at {start}")
+            yield kind, start + header, start + size
+            start += size
+
+    def set_times(body):
+        version = data[body]
+        if version == 1:
+            data[body + 4:body + 20] = mp4_time.to_bytes(8, "big") * 2
+        else:
+            data[body + 4:body + 12] = (mp4_time & 0xFFFFFFFF).to_bytes(4, "big") * 2
+
+    def walk(start, end):
+        for kind, body, stop in boxes(start, end):
+            if kind in (b"mvhd", b"tkhd", b"mdhd"):
+                set_times(body)
+            elif kind in (b"moov", b"trak", b"mdia"):
+                walk(body, stop)
+
+    walk(0, len(data))
+    Path(path).write_bytes(bytes(data))
+
+
 def _fourcc(s):
     return int.from_bytes(s.encode("ascii"), "big")
 
 
-def _make_source(gpac, session, tracks):
+def _make_source(gpac, session, tracks, mp4_time):
     # SAP types of a packet (GF_FILTER_SAP_*), not exported by the bindings
     sap_1, sap_none = 1, 0
 
@@ -161,6 +212,9 @@ def _make_source(gpac, session, tracks):
                 pid.set_prop(codec_id, _fourcc(t.fourcc))
                 pid.set_prop("Timescale", t.timescale)
                 pid.set_prop("ID", t.id)
+                # fixed movie dates (mp4mx keep_utc), so that the same timeline gives the same file
+                for name in ("isom:creation_date", "isom:modification_date"):
+                    pid.set_prop(name, mp4_time, gpac.GF_PROP_LUINT)
                 for k, v in t.props.items():
                     pid.set_prop(k, v)
                 keep = _set_data_prop(gpac, pid, "DecoderConfig", t.config) if t.config else None
@@ -206,8 +260,12 @@ def _make_source(gpac, session, tracks):
     return MetadataSource()
 
 
-def mux(tracks, output, gpac_path=None, logs=None):
-    """Write `tracks` (timeline.Track) to the MP4 file `output`."""
+def mux(tracks, output, gpac_path=None, logs=None, date=None):
+    """Write `tracks` (timeline.Track) to the MP4 file `output`.
+
+    `date` (Unix time) is written as the creation and modification date of the movie. By default it is
+    SOURCE_DATE_EPOCH, or 0 (1970-01-01): the output does not depend on when it was made.
+    """
     if not tracks:
         raise ValueError("nothing to mux")
     for t in tracks:
@@ -221,8 +279,8 @@ def mux(tracks, output, gpac_path=None, logs=None):
         os.remove(output)
     session = gpac.FilterSession()
     try:
-        source = _make_source(gpac, session, tracks)
-        mp4mx = session.load("mp4mx")
+        source = _make_source(gpac, session, tracks, _mp4_time(date))
+        mp4mx = session.load("mp4mx:keep_utc")
         mp4mx.set_source(source)
         dst = session.load_dst(output)
         dst.set_source(mp4mx)
@@ -239,4 +297,5 @@ def mux(tracks, output, gpac_path=None, logs=None):
         raise RuntimeError(f"muxing stopped before the end of track(s) {unfinished}; rerun with --gpac-logs filter@info")
     if not os.path.exists(output):
         raise RuntimeError(f"GPAC did not write {output}; rerun with --gpac-logs filter@info")
+    _set_dates(output, _mp4_time(date))
     return output
