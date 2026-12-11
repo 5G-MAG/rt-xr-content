@@ -85,9 +85,26 @@ Click <a href="animation_timing"><b>here</a></b> to access the directory which c
 <tr>
 </table>
 
+### Assets to testing LIGHTS
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="lights_punctual" src="lights_punctual/metadata/lights_punctual.jpg"  alt="lights_punctual"/>
+</td>
+<td>
+Click <a href="lights_punctual"><b>here</a></b> to access the directory which contains scenes whose <b>punctual lights change over time</b> (MPEG_lights_punctual: timed color, intensity and range)<br>
+</td>
+<tr>
+</table>
+
 ## Media configurations
 
-The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
+The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`, `MPEG_lights_punctual`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
 
 Last checked: 2026-11-03.
 
@@ -117,6 +134,8 @@ Last checked: 2026-11-03.
 | `geometry/UseCase_03-variant3` | 0, 1, 2 `Sound01/02/03.mp3` | MP3 | audio | 1 each (`count` 5) | yes | Cone, Cone.001, Cone.002 | off / off | never (no action) |
 | `animation_timing/animation_timing_basic` | 0 `animation_timing_basic.mp4` | MP4 | timed metadata (`glat`) | 1 (track 0) | yes | MPEG_animation_timing (scene) | on / on | autoplay |
 | `animation_timing/animation_timing` | 0 `animation_timing.mp4` | MP4 | timed metadata (`glat`) | 1 (track 0) | yes | MPEG_animation_timing (scene) | on / on | autoplay |
+| `lights_punctual/lights_punctual` | 0 `lights_punctual.mp4` | MP4 | 3 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_lights_punctual: lamp color, spot intensity and range | on / on | autoplay |
+| `lights_punctual/lights_punctual_flat` | 0 `lights_punctual.mp4` | MP4 | 3 timed metadata (`tacc`) | 1 (track 0) | yes | MPEG_lights_punctual: lamp color | on / on | autoplay |
 
 Notes:
 - "auto" means the buffer has no `tracks`: the media pipeline picks the media's track of the matching kind.

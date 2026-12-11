@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/lights_punctual_static.jpg",
+    "name": "lights_punctual_static",
+    "path": "lights_punctual_static.gltf",
+    "summary": "MPEG_lights_punctual without timed values or media: every light keeps its KHR_lights_punctual values."
+}
