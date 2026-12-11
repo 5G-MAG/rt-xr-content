@@ -25,6 +25,10 @@ GLAT = "glat"   # 7.6 animation timing
 METT = "mett"   # 7.2 glTF JSON and JSON patch
 VCOR = "vcor"   # 7.4 vertex correspondence
 POST = "post"   # 7.5 pose and weight
+# Implementation convention of the XR player's media pipeline (rt-xr-maf-native), not ISO/IEC 23090-14: the elements of
+# a timed accessor that the document gives no carriage for (MPEG_viewport_recommended, MPEG_lights_punctual,
+# MPEG_lights_texture_based), big-endian, in a MetadataSampleEntry with no field
+TACC = "tacc"
 
 # 7.2.1: mime_format of a 'mett' sample entry carrying glTF documents and JSON patches
 METT_MIME = "model/gltf+json"

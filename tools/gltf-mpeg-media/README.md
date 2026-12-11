@@ -116,7 +116,7 @@ The `package` command muxes timed metadata tracks into an MP4 from a timeline JS
 | `mett` | `mett`, mime `model/gltf+json` | 7.2 | `MPEG_scene_dynamic` |
 | `vcor` | `vcor` with `precision` | 7.4 | `MPEG_mesh_linking` (correspondence) |
 | `post` | `post` with node list and morph target count | 7.5 | `MPEG_mesh_linking` (pose, weights) |
-| `float` | any 4CC, given as `fourcc` | none | Big-endian floats, for accessors the spec defines no carriage for |
+| `float` | `tacc`, or the 4CC given as `fourcc` | none | Big-endian floats for the accessors the spec gives no carriage for (`MPEG_viewport_recommended`, `MPEG_lights_punctual`, `MPEG_lights_texture_based`). `tacc` is a convention of the XR player's media pipeline (rt-xr-maf-native), not part of ISO/IEC 23090-14 |
 
 ```json
 {
