@@ -5,3 +5,5 @@
 **/*.zip
 .venv/
 /Paths
+__pycache__/
+.pytest_cache/
