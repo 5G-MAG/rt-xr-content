@@ -93,6 +93,14 @@ def package(doc, spec, base_dir, out_dir, opts):
                     intensity=(index, b["intensity"]) if "intensity" in b else None,
                     range_=(index, b["range"]) if "range" in b else None,
                     header=b.get("header", True), update_rate=b.get("updateRate"))
+            elif b["type"] == "viewportRecommended":
+                # each timed attribute is a track index of this media item
+                packager.bind_viewport_recommended(
+                    scene=b.get("scene"), name=b.get("name"), type_=b.get("cameraType"),
+                    translation=(index, b["translation"]) if "translation" in b else None,
+                    rotation=(index, b["rotation"]) if "rotation" in b else None,
+                    parameters=(index, b["parameters"]) if "parameters" in b else None,
+                    header=b.get("header", True), update_rate=b.get("updateRate"))
             elif b["type"] == "metadata":
                 packager.bind_metadata(index, b.get("count"), track=b.get("track"),
                                        component_type=b.get("componentType", "BYTE"),
@@ -100,7 +108,7 @@ def package(doc, spec, base_dir, out_dir, opts):
                                        header=b.get("header", True), update_rate=b.get("updateRate"))
             else:
                 raise click.UsageError(f"unknown binding type '{b['type']}' "
-                                       f"(expected video, audio, animationTiming, lightPunctual or metadata)")
+                                       f"(expected video, audio, animationTiming, lightPunctual, viewportRecommended or metadata)")
     return doc
 
 

@@ -13,6 +13,7 @@ MPEG_media.media[m]                         uri, mimeType, tracks[{track, codecs
    | nodes[n]        MPEG_audio_spatial     sources[{accessors: [a], ...}]
    | scenes[s]       MPEG_animation_timing  {accessor: a}                          ('glat' track)
    | (file)          MPEG_lights_punctual   lights[{light, nature, color_accessor: a, ...}]   ('tacc' tracks)
+   | scenes[s]       MPEG_viewport_recommended {translation: a, rotation: a, parameters: a}    ('tacc' tracks)
 ```
 
 It also packages timed metadata tracks (ISO/IEC 23090-14 clause 7) into MP4: see [Timed metadata](#timed-metadata).
@@ -106,6 +107,7 @@ Binding keys:
 - audio: `node`, `track`, `frameSamples`, `header`, `sampleRate`, `attenuation`, `attenuationParameters`, `referenceDistance`, `pregain`
 - animationTiming: `count` (required), `scene` (index or name, default: the default scene), `track`, `header` (default on), `updateRate`
 - lightPunctual: `light` (index or name of a `KHR_lights_punctual` light), `nature` (`PHYSICAL`, `VIRTUAL`, `PHYSICAL_VIRTUAL`, `UNSPECIFIED`; default `VIRTUAL`), and the track index of each timed attribute: `color` (FLOAT VEC3), `intensity` and `range` (FLOAT SCALAR). It adds the light to the `lights` array of `MPEG_lights_punctual` (JSON schema A.16), with one timed accessor and circular buffer per attribute. Without any track, the light keeps its KHR values.
+- viewportRecommended: `scene` (index or name, default: the default scene), `name`, `cameraType` (`perspective` or `orthographic`, written as the extension's `type`), and the track index of each timed attribute: `translation` (FLOAT VEC3), `rotation` (FLOAT VEC4, a unit quaternion), `parameters` (FLOAT VEC4: aspectRatio, yfov, zfar, znear for a perspective camera; xmag, ymag, zfar, znear for an orthographic one). At least one is needed.
 - metadata: `count` (required), `track`, `componentType` (default `BYTE`), `accessorType` (default `SCALAR`), `header` (default on), `updateRate`. It creates the timed accessor only, for extensions the tool does not set up yet.
 
 ## Timed metadata

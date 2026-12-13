@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/viewport_recommended_type_mismatch.jpg",
+    "name": "viewport_recommended_type_mismatch",
+    "path": "viewport_recommended_type_mismatch.gltf",
+    "summary": "MPEG_viewport_recommended whose type ('orthographic') differs from its perspective camera object: the player should warn and use the camera object type."
+}

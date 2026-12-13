@@ -313,3 +313,34 @@ def test_strip_removes_lights_punctual_and_reindexes():
     assert (entry, "color_accessor") in [(c, k) for c, k in G.references(g, "accessors")]
     strip(g)
     assert g == original
+
+
+# -- MPEG_viewport_recommended -------------------------------------------------------------
+
+def test_viewport_recommended_on_scene():
+    g = scene()
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc", "tacc", "tacc"))], loop=True)
+    vp = p.bind_viewport_recommended(name="orbit", type_="perspective", translation=(m, 0), rotation=(m, 1),
+                                     parameters=(m, 2))
+    assert g["scenes"][0]["extensions"]["MPEG_viewport_recommended"] == vp
+    assert vp["name"] == "orbit" and vp["type"] == "perspective"
+    shapes = {k: (g["accessors"][vp[k]]["componentType"], g["accessors"][vp[k]]["type"], g["accessors"][vp[k]]["count"])
+              for k in ("translation", "rotation", "parameters")}
+    assert shapes == {"translation": (FLOAT, "VEC3", 1), "rotation": (FLOAT, "VEC4", 1), "parameters": (FLOAT, "VEC4", 1)}
+    assert "MPEG_viewport_recommended" in g["extensionsUsed"]
+
+
+def test_viewport_recommended_errors_and_strip():
+    original = scene()
+    g = copy.deepcopy(original)
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc",))])
+    with pytest.raises(ValueError, match="at least one"):
+        p.bind_viewport_recommended()
+    with pytest.raises(ValueError, match="camera type"):
+        p.bind_viewport_recommended(type_="fisheye", translation=(m, 0))
+    vp = p.bind_viewport_recommended(translation=(m, 0))
+    assert (vp, "translation") in [(c, k) for c, k in G.references(g, "accessors")]
+    strip(g)
+    assert g == original
