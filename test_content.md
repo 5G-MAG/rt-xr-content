@@ -116,6 +116,7 @@ Last checked: 2026-11-03.
 | `geometry/UseCase_03-variant1` | 0, 1, 2 `Sound01/02/03.mp3` | MP3 | audio | 1 each (`count` 5) | yes | Cone, Cone.001, Cone.002 | off / on | action: play and stop on proximity |
 | `geometry/UseCase_03-variant3` | 0, 1, 2 `Sound01/02/03.mp3` | MP3 | audio | 1 each (`count` 5) | yes | Cone, Cone.001, Cone.002 | off / off | never (no action) |
 | `scene_dynamic` | 0 `scene_dynamic.mp4` | MP4 | timed metadata (`mett`) | none: read by the Presentation Engine | n/a | MPEG_scene_dynamic (scene) | on / on | autoplay |
+| `scene_dynamic/scene_dynamic_interactivity` | 0 `scene_dynamic_interactivity.mp4` | MP4 | timed metadata (`mett`) | none: read by the Presentation Engine | n/a | MPEG_scene_dynamic (scene), with MPEG_scene_interactivity | on / off | autoplay |
 
 Notes:
 - "auto" means the buffer has no `tracks`: the media pipeline picks the media's track of the matching kind.
