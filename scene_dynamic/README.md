@@ -139,15 +139,22 @@ adb shell am start -S -n com.fivegmag.rtxrplayer/com.unity3d.player.UnityPlayerA
 adb logcat -d -s Unity | grep -E "XRTEST (interactivity update|behavior|action)"
 ```
 
-Expected:
+Expected (the media time of each update; the launch lines show the scene time, about 1 s later):
 - 2 s: `behavior launched Behavior - 1` (the green cube turns white).
 - 5 s: `behavior 1 is on-going and no more defined by the update`, then `interactivity update ... kept=0 interrupted=1 built=1 disposed=2` (the green cube turns grey).
 - 7 s: `behavior launched Behavior - 0`.
 - 8 s: `behavior 0 is on-going and still defined by the update`, `interactivity update ... kept=1 interrupted=0 built=1 disposed=0`, then `behavior launched Behavior - 1` (the red cube turns white).
 - 10 s: one `action ... runs after its delay` (the blue cube turns yellow).
+- 11 s: `behavior 1 is on-going and still defined by the update` (the red cube is still near the blue one when the update arrives; the update only moves it away, so no interactivity is rebuilt).
 - 12 s: no interactivity line: the deletion only renumbers the nodes.
 - 14 s: `interactivity update ... kept=0 interrupted=0 built=3 disposed=2`, then `behavior launched Behavior - 2` (the green cube turns green).
 - 16 s: `behavior 2 is on-going and still defined by the update`, `interactivity update ... kept=1 interrupted=0 built=3 disposed=2`, then, when the yellow cube lands, `behavior launched Behavior - 3` (the floor turns white).
+
+Tested on Android (Xiaomi 2201116SG) with the XR Unity Player 1.2.0 and the rt-xr-gITFast interactivity changes for scene updates (`feature/interactivity-scene-updates`): two runs gave exactly these lines, with no exception and no limit warning. The screenshot below is taken at 22 s.
+
+### Screenshot
+
+![scene_dynamic_interactivity](metadata/scene_dynamic_interactivity.jpg)
 
 ### Extensions used
 
