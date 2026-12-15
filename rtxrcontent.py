@@ -55,6 +55,8 @@ def unzip_remote_dir(target_zipped):
     target = target_zipped.parent
     subprocess.run([f"adb", "shell", "rm", "-rf", f"{target}/{target_zipped.stem}"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).check_returncode()
     subprocess.run(["adb", "shell", "unzip", str(target_zipped), "-qq", "-d", target], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).check_returncode()
+    # on a Meta Quest 3 (Android 14) unzip creates the files rw-rw---- for the shell user: the app, another user, could not read them
+    subprocess.run(["adb", "shell", "chmod", "-R", "a+rX", f"{target}/{target_zipped.stem}"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).check_returncode()
     subprocess.run(["adb", "shell", "rm", str(target_zipped)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).check_returncode()
 
 
