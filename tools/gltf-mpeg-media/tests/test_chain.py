@@ -315,6 +315,79 @@ def test_strip_removes_lights_punctual_and_reindexes():
     assert g == original
 
 
+# -- MPEG_lights_texture_based -------------------------------------------------------------
+
+def video_only_mp4(uri="sky.mp4", w=1024, h=512, fps=10.0):
+    return MediaInfo(uri=uri, mime_type="video/mp4", tracks=[
+        TrackInfo(VIDEO, "1", "#track_ID=1", "avc1.640028", width=w, height=h, fps=fps)])
+
+
+def test_video_texture_without_material():
+    g = scene()
+    p = Packager(g)
+    m = p.add_media([video_only_mp4()], loop=True)
+    tex = p.bind_video(m, None, name="sky")
+    t = g["textures"][tex]
+    assert t["name"] == "sky" and "source" not in t
+    assert t["extensions"]["MPEG_texture_video"]["width"] == 1024
+    # no material uses it, the Screen material keeps its texture
+    assert g["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"] == 0
+
+
+def test_light_texture_based_entry_and_scene_list():
+    g = scene()
+    p = Packager(g, count=3)
+    sky = p.add_media([video_only_mp4()], loop=True)
+    tex = p.bind_video(sky, None, name="sky")
+    values = p.add_media([meta_mp4(uri="values.mp4", entries=("tacc", "tacc", "tacc"))], loop=True)
+    light = p.bind_light_texture_based(["sky"], (values, 2), intensity=(values, 0), rotation=(values, 1),
+                                       name="sky light", nature="VIRTUAL")
+
+    ext = g["extensions"]["MPEG_lights_texture_based"]
+    entry = ext["lights"][light]
+    assert light == 0 and entry["specularImages"] == [tex]
+    assert set(entry) == {"name", "nature", "rotationAccessor", "intensityAccessor", "irradianceAccessor",
+                          "specularImages"}
+    shapes = {k: (g["accessors"][entry[k]]["componentType"], g["accessors"][entry[k]]["type"],
+                  g["accessors"][entry[k]]["count"])
+              for k in ("rotationAccessor", "intensityAccessor", "irradianceAccessor")}
+    assert shapes == {"rotationAccessor": (FLOAT, "VEC4", 1), "intensityAccessor": (FLOAT, "SCALAR", 1),
+                      "irradianceAccessor": (FLOAT, "VEC3", 9)}
+    assert g["scenes"][0]["extensions"]["MPEG_lights_texture_based"] == {"light": [0]}
+    assert "MPEG_lights_texture_based" in g["extensionsUsed"]
+    # index remapping sees the light's accessors and textures
+    assert (entry, "irradianceAccessor") in list(G.references(g, "accessors"))
+    assert (entry["specularImages"], 0) in list(G.references(g, "textures"))
+
+
+def test_light_texture_based_errors():
+    g = scene()
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc",))])
+    with pytest.raises(ValueError, match="mandatory"):
+        p.bind_light_texture_based([0], None)
+    with pytest.raises(ValueError, match="1 or 6"):
+        p.bind_light_texture_based([0, 0], (m, 0))
+    with pytest.raises(ValueError, match="CUBEMAP"):
+        p.bind_light_texture_based([0] * 6, (m, 0))
+    with pytest.raises(ValueError, match="projection"):
+        p.bind_light_texture_based([0], (m, 0), projection="FISHEYE")
+    with pytest.raises(ValueError, match="does not exist"):
+        p.bind_light_texture_based([4], (m, 0))
+
+
+def test_strip_removes_lights_texture_based():
+    original = scene()
+    g = copy.deepcopy(original)
+    p = Packager(g)
+    sky = p.add_media([video_only_mp4()])
+    tex = p.bind_video(sky, None)
+    values = p.add_media([meta_mp4(uri="values.mp4", entries=("tacc",))])
+    p.bind_light_texture_based([tex], (values, 0))
+    strip(g)
+    assert g == original
+
+
 # -- MPEG_viewport_recommended -------------------------------------------------------------
 
 def test_viewport_recommended_on_scene():

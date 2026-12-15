@@ -13,11 +13,12 @@ MPEG_TEXTURE_VIDEO = "MPEG_texture_video"
 MPEG_AUDIO_SPATIAL = "MPEG_audio_spatial"
 MPEG_ANIMATION_TIMING = "MPEG_animation_timing"
 MPEG_LIGHTS_PUNCTUAL = "MPEG_lights_punctual"
+MPEG_LIGHTS_TEXTURE_BASED = "MPEG_lights_texture_based"
 MPEG_VIEWPORT_RECOMMENDED = "MPEG_viewport_recommended"
 KHR_LIGHTS_PUNCTUAL = "KHR_lights_punctual"
 
 CHAIN_EXTENSIONS = [MPEG_MEDIA, MPEG_BUFFER_CIRCULAR, MPEG_ACCESSOR_TIMED, MPEG_TEXTURE_VIDEO, MPEG_AUDIO_SPATIAL,
-                    MPEG_ANIMATION_TIMING, MPEG_LIGHTS_PUNCTUAL, MPEG_VIEWPORT_RECOMMENDED]
+                    MPEG_ANIMATION_TIMING, MPEG_LIGHTS_PUNCTUAL, MPEG_LIGHTS_TEXTURE_BASED, MPEG_VIEWPORT_RECOMMENDED]
 
 
 class GltfError(Exception):
@@ -117,6 +118,14 @@ VIEWPORT_ACCESSORS = ("translation", "rotation", "parameters")
 # MPEG_lights_punctual (8.4.2.2): the timed accessors of a light
 LIGHT_ACCESSORS = ("color_accessor", "intensity_accessor", "range_accessor")
 
+# MPEG_lights_texture_based (8.4.2.1, Table 56): the timed accessors of a light
+TEXTURE_LIGHT_ACCESSORS = ("rotationAccessor", "intensityAccessor", "irradianceAccessor")
+
+
+def _texture_lights(gltf):
+    e = ext(gltf, MPEG_LIGHTS_TEXTURE_BASED)
+    return e.get("lights", []) if e else []
+
 
 def _punctual_lights(gltf):
     """The lights of MPEG_lights_punctual: the items of its lights array (JSON schema A.16), or the extension
@@ -186,9 +195,16 @@ def references(gltf, kind):
             for key in LIGHT_ACCESSORS:
                 if key in light:
                     yield light, key
+        for light in _texture_lights(gltf):
+            for key in TEXTURE_LIGHT_ACCESSORS:
+                if key in light:
+                    yield light, key
     elif kind == "textures":
         for m in gltf.get("materials", []):
             yield from _texture_infos(m)
+        for light in _texture_lights(gltf):
+            for i in range(len(light.get("specularImages", []))):
+                yield light["specularImages"], i
     else:
         raise ValueError(kind)
 

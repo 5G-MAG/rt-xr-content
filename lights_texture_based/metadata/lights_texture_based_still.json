@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/lights_texture_based_still.jpg",
+    "name": "lights_texture_based_still",
+    "path": "lights_texture_based_still.gltf",
+    "summary": "MPEG_lights_texture_based with a still specular image and only the mandatory irradiance accessor (constant coefficients in a 'tacc' track), on a mirror, a satin and a matte sphere. README.md gives the expected result."
+}
