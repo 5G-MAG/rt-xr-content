@@ -6,13 +6,15 @@
       <- accessors[a]    MPEG_accessor_timed {immutable, suggestedUpdateRate[, bufferView: header]}
       <- textures[x]     MPEG_texture_video {accessor: a, width, height, format}
        | nodes[n]        MPEG_audio_spatial.sources[] {accessors: [a], ...}
+       | scenes[s]       MPEG_animation_timing {accessor: a}        (timed metadata track 'glat')
 """
 
 import logging
 
 from . import gltf as G
-from .header import FLOAT, UNSIGNED_BYTE, element_size, header_size
-from .model import AUDIO, VIDEO, ProbeError
+from .header import (BYTE, FLOAT, SHORT, UNSIGNED_BYTE, UNSIGNED_INT, UNSIGNED_SHORT, element_size,
+                     header_size)
+from .model import AUDIO, METADATA, VIDEO, ProbeError
 
 DEFAULT_UPDATE_RATE = 25.0
 
@@ -29,6 +31,15 @@ VIDEO_FORMATS = {
 }
 
 TEXTURE_SLOTS = ("baseColorTexture", "emissiveTexture")
+
+COMPONENT_TYPES = {
+    "BYTE": BYTE,
+    "UNSIGNED_BYTE": UNSIGNED_BYTE,
+    "SHORT": SHORT,
+    "UNSIGNED_SHORT": UNSIGNED_SHORT,
+    "UNSIGNED_INT": UNSIGNED_INT,
+    "FLOAT": FLOAT,
+}
 
 LINEAR = 9729
 
@@ -247,6 +258,56 @@ class Packager:
         self._use(G.MPEG_AUDIO_SPATIAL)
         return source["id"]
 
+    # -- timed metadata ----------------------------------------------------------
+
+    def bind_metadata(self, media_index, count, track=None, component_type="BYTE", accessor_type="SCALAR",
+                      header=True, update_rate=None, label=None):
+        """Create a timed accessor fed by a timed metadata track of `media_index`; return its index.
+
+        `count` is the number of accessor elements a buffer frame holds: at least the largest sample of the
+        track, in elements (for BYTE SCALAR, its size in bytes). With `header`, each frame carries the timed
+        accessor information header, whose `count` gives the size of each sample.
+        """
+        if component_type not in COMPONENT_TYPES:
+            raise ValueError(f"unknown componentType {component_type} (expected one of {', '.join(COMPONENT_TYPES)})")
+        if count is None or int(count) < 1:
+            raise ValueError("a metadata binding needs 'count': the largest sample of the track, in accessor elements "
+                             "(the package command prints it)")
+        track_index, _ = self._select_track(media_index, METADATA, track)
+        label = label or f"{self._media_label(media_index)}.metadata[{track_index}]"
+        return self._timed_accessor(media_index, track_index, COMPONENT_TYPES[component_type], accessor_type,
+                                    int(count), update_rate or DEFAULT_UPDATE_RATE, header, label)
+
+    def bind_animation_timing(self, media_index, count, scene=None, track=None, header=True, update_rate=None):
+        """MPEG_animation_timing (5.5.2) on `scene` (index, name, or the default scene), fed by a 'glat' track."""
+        scene_index = self._scene_index(scene)
+        _, tracks = self._select_track(media_index, METADATA, track)
+        entries = {t.codecs for t in tracks}
+        if entries != {"glat"}:
+            raise ProbeError(f"media {media_index}: MPEG_animation_timing needs a 'glat' track, found {sorted(entries)}")
+        scene_obj = self.gltf["scenes"][scene_index]
+        if G.ext(scene_obj, G.MPEG_ANIMATION_TIMING) is not None:
+            raise ValueError(f"scene {scene_index} already has MPEG_animation_timing")
+        # 5.5.2.2: the componentType of the accessor shall be BYTE and its type SCALAR
+        accessor = self.bind_metadata(media_index, count, track=track, component_type="BYTE",
+                                      accessor_type="SCALAR", header=header, update_rate=update_rate,
+                                      label=f"{self._media_label(media_index)}.animation_timing")
+        G.set_ext(scene_obj, G.MPEG_ANIMATION_TIMING, {"accessor": accessor})
+        self._use(G.MPEG_ANIMATION_TIMING)
+        return accessor
+
+    def _scene_index(self, scene):
+        scenes = self.gltf.get("scenes", [])
+        if not scenes:
+            raise ValueError("the glTF has no scene")
+        if scene is None:
+            return self.gltf.get("scene", 0)
+        if isinstance(scene, int):
+            if not 0 <= scene < len(scenes):
+                raise ValueError(f"scene {scene} does not exist")
+            return scene
+        return G.find_by_name(self.gltf, "scenes", scene)
+
     def _texture_users(self, texture_index):
         return sum(1 for c, k in G.references(self.gltf, "textures") if c[k] == texture_index)
 
@@ -270,6 +331,8 @@ def _image_mime(uri):
 
 def strip(gltf):
     """Remove every MPEG media chain object, keeping fallback textures and other extensions."""
+    for scene in gltf.get("scenes", []):
+        G.del_ext(scene, G.MPEG_ANIMATION_TIMING)
     for key in ("nodes", "scenes", "cameras"):
         for o in gltf.get(key, []):
             spatial = G.ext(o, G.MPEG_AUDIO_SPATIAL)

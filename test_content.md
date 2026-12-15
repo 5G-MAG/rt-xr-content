@@ -68,9 +68,26 @@ Click <a href="video"><b>here</a></b> to access the directory which contains mod
 <tr>
 </table>
 
+### Assets to testing ANIMATION TIMING
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="animation_timing" src="animation_timing/metadata/animation_timing.jpg"  alt="animation_timing"/>
+</td>
+<td>
+Click <a href="animation_timing"><b>here</a></b> to access the directory which contains scenes whose <b>animations are controlled by a timed metadata track</b> (MPEG_animation_timing), with the expected result of each sample<br>
+</td>
+<tr>
+</table>
+
 ## Media configurations
 
-The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
+The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
 
 Last checked: 2026-11-03.
 
@@ -98,6 +115,8 @@ Last checked: 2026-11-03.
 | | 2 `Sound03.mp3` | MP3 | audio | 1 (`count` 5) | yes | Cone.002 | off / off | action: play when the Cylinder becomes visible |
 | `geometry/UseCase_03-variant1` | 0, 1, 2 `Sound01/02/03.mp3` | MP3 | audio | 1 each (`count` 5) | yes | Cone, Cone.001, Cone.002 | off / on | action: play and stop on proximity |
 | `geometry/UseCase_03-variant3` | 0, 1, 2 `Sound01/02/03.mp3` | MP3 | audio | 1 each (`count` 5) | yes | Cone, Cone.001, Cone.002 | off / off | never (no action) |
+| `animation_timing/animation_timing_basic` | 0 `animation_timing_basic.mp4` | MP4 | timed metadata (`glat`) | 1 (track 0) | yes | MPEG_animation_timing (scene) | on / on | autoplay |
+| `animation_timing/animation_timing` | 0 `animation_timing.mp4` | MP4 | timed metadata (`glat`) | 1 (track 0) | yes | MPEG_animation_timing (scene) | on / on | autoplay |
 
 Notes:
 - "auto" means the buffer has no `tracks`: the media pipeline picks the media's track of the matching kind.

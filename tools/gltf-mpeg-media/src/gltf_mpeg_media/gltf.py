@@ -11,8 +11,10 @@ MPEG_BUFFER_CIRCULAR = "MPEG_buffer_circular"
 MPEG_ACCESSOR_TIMED = "MPEG_accessor_timed"
 MPEG_TEXTURE_VIDEO = "MPEG_texture_video"
 MPEG_AUDIO_SPATIAL = "MPEG_audio_spatial"
+MPEG_ANIMATION_TIMING = "MPEG_animation_timing"
 
-CHAIN_EXTENSIONS = [MPEG_MEDIA, MPEG_BUFFER_CIRCULAR, MPEG_ACCESSOR_TIMED, MPEG_TEXTURE_VIDEO, MPEG_AUDIO_SPATIAL]
+CHAIN_EXTENSIONS = [MPEG_MEDIA, MPEG_BUFFER_CIRCULAR, MPEG_ACCESSOR_TIMED, MPEG_TEXTURE_VIDEO, MPEG_AUDIO_SPATIAL,
+                    MPEG_ANIMATION_TIMING]
 
 
 class GltfError(Exception):
@@ -150,6 +152,10 @@ def references(gltf, kind):
             for src in a.get("sources", []):
                 for i in range(len(src.get("accessors", []))):
                     yield src["accessors"], i
+        for scene in gltf.get("scenes", []):
+            timing = ext(scene, MPEG_ANIMATION_TIMING)
+            if timing and "accessor" in timing:
+                yield timing, "accessor"
     elif kind == "textures":
         for m in gltf.get("materials", []):
             yield from _texture_infos(m)
