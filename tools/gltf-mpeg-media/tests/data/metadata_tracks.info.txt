@@ -1,0 +1,57 @@
+[iso file] Unknown box type glat in parent stsd
+[iso file] Unknown box type vcor in parent stsd
+[iso file] Unknown box type post in parent stsd
+# Movie Info - 4 tracks - TimeScale 600
+Duration 00:00:06.000
+Fragmented: no
+Progressive (moov before mdat)
+Major Brand isom - version 1 - compatible brands: isom
+
+
+Meta-Data Tags:
+	tool: GPAC-26.08-DEV-rev561-g4b0dca529-master
+
+# Track 1 Info - ID 1 - TimeScale 1000
+Media Duration 00:00:06.000 
+Track flags: Enabled In Movie In Preview
+Media Samples: 4
+Media Type: meta:glat
+	Unknown Metadata Stream
+	RFC6381 Codec Parameters: glat
+
+	All samples are sync
+	Max sample duration: 2000 / 1000
+
+# Track 2 Info - ID 2 - TimeScale 1000
+Media Duration 00:00:03.500 
+Track flags: Enabled In Movie In Preview
+Media Samples: 3
+Media Type: meta:mett
+	Textual Metadata Stream - mime model/gltf+json
+	RFC6381 Codec Parameters: mett
+
+	Only one sync sample
+	Max sample duration: 1500 / 1000
+
+# Track 3 Info - ID 3 - TimeScale 1000
+Media Duration 00:00:02.000 
+Track flags: Enabled In Movie In Preview
+Media Samples: 2 - CFR 1/sec
+Media Type: meta:vcor
+	Unknown Metadata Stream
+	RFC6381 Codec Parameters: vcor
+
+	All samples are sync
+	Max sample duration: 1000 / 1000
+
+# Track 4 Info - ID 4 - TimeScale 1000
+Media Duration 00:00:02.000 
+Track flags: Enabled In Movie In Preview
+Media Samples: 2 - CFR 1/sec
+Media Type: meta:post
+	Unknown Metadata Stream
+	RFC6381 Codec Parameters: post
+
+	All samples are sync
+	Max sample duration: 1000 / 1000
+
