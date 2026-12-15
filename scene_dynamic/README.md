@@ -49,19 +49,22 @@ python3 make_scene_dynamic.py --table   # print the timeline above
 
 ### Player support
 
-Tested on Android with the XR Unity Player 1.2.0 and the rt-xr-gITFast timed metadata fix (`fix/timed-metadata-scene-transform`):
+| Player | Result |
+|---|---|
+| XR Unity Player v1.2.0-rc1, rt-xr-gITFast `rt-xr/development` | The updates are applied. Nodes added by an update are rendered but not found by index: the `XRTEST state` lines leave out the yellow cube, and the red cube after the sync sample at 15 s ([rt-xr-unity-player#174](https://github.com/5G-MAG/rt-xr-unity-player/issues/174)). |
+| With [rt-xr-gITFast#27](https://github.com/5G-MAG/rt-xr-gITFast/pull/27) | Supported. |
+
+Tested on Android (Xiaomi 2201116SG) with `rt-xr/development` plus rt-xr-gITFast#27:
 - Every sample is applied at its media time, with its sync flag, including after the media loops.
 - The cubes move, appear, stack, turn and disappear as in the timeline.
 - At 17 s the player reports `1 update command(s) for nodes that are not in the active scene were discarded`.
-
-The player applies node transforms, hierarchy changes, and added and removed nodes in place. An added node gets its transform and mesh only. The updates here stay within that.
 
 ```sh
 adb shell am start -S -n com.fivegmag.rtxrplayer/com.unity3d.player.UnityPlayerActivity --es xrtest "'scene_dynamic.gltf|scenecam|until=25'"
 adb logcat -d -s Unity | grep "XRTEST scene update"
 ```
 
-The `XRTEST state` lines list only the nodes loaded with the file. The cubes created by an update (yellow, and red again after the sync sample at 15 s) are rendered but not listed.
+The player applies node transforms, hierarchy changes, and added and removed nodes in place. An added node gets its transform and mesh only. The updates here stay within that. The other limits of the in-place update are tracked in [rt-xr-unity-player#175](https://github.com/5G-MAG/rt-xr-unity-player/issues/175).
 
 ### Extensions used
 
@@ -150,7 +153,9 @@ Expected (the media time of each update; the launch lines show the scene time, a
 - 14 s: `interactivity update ... kept=0 interrupted=0 built=3 disposed=2`, then `behavior launched Behavior - 2` (the green cube turns green).
 - 16 s: `behavior 2 is on-going and still defined by the update`, `interactivity update ... kept=1 interrupted=0 built=3 disposed=2`, then, when the yellow cube lands, `behavior launched Behavior - 3` (the floor turns white).
 
-Tested on Android (Xiaomi 2201116SG) with the XR Unity Player 1.2.0 and the rt-xr-gITFast interactivity changes for scene updates (`feature/interactivity-scene-updates`): two runs gave exactly these lines, with no exception and no limit warning. The screenshot below is taken at 22 s.
+Tested on Android (Xiaomi 2201116SG) with rt-xr-gITFast `rt-xr/development` plus [rt-xr-gITFast#27](https://github.com/5G-MAG/rt-xr-gITFast/pull/27): two runs gave exactly these lines, with no exception and no limit warning. The screenshot below is taken at 22 s.
+
+Without #27 (XR Unity Player v1.2.0-rc1, `rt-xr/development`), this scene is not supported: the update at 8 s fails with an exception and is lost, and the behaviors added at 8 s, 14 s and 16 s never fire ([rt-xr-unity-player#174](https://github.com/5G-MAG/rt-xr-unity-player/issues/174)).
 
 ### Screenshot
 
