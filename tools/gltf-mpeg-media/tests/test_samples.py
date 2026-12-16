@@ -109,7 +109,7 @@ def test_timeline_builds_tracks_and_durations():
     ({"tracks": [{"type": "xyz", "samples": []}]}, "unknown type"),
     ({"tracks": [{"type": "glat", "samples": []}]}, "no samples"),
     ({"tracks": [{"type": "mett", "samples": [{"t": 0, "patch": []}]}]}, "first sample"),
-    ({"tracks": [{"type": "float", "samples": [{"t": 0, "values": [1]}]}]}, "fourcc"),
+    ({"tracks": [{"type": "float", "fourcc": "toolong", "samples": [{"t": 0, "values": [1]}]}]}, "not a 4CC"),
     ({"tracks": [{"type": "glat", "duration": 1, "samples": [
         {"t": 0, "events": []}, {"t": 2, "events": []}]}]}, "does not end after it starts"),
     ({"tracks": [{"type": "glat", "samples": [{"t": 2, "events": []}, {"t": 1, "events": []}]}]}, "time order"),
@@ -120,3 +120,9 @@ def test_timeline_builds_tracks_and_durations():
 def test_timeline_errors(doc, message):
     with pytest.raises(T.TimelineError, match=message):
         T.parse(doc)
+
+
+def test_float_track_defaults_to_tacc():
+    (track,) = T.parse({"tracks": [{"type": "float", "samples": [{"t": 0, "values": [1.0, 2.0, 3.0]}]}]})
+    assert track.fourcc == S.TACC == "tacc"
+    assert track.samples[0].data == S.float_sample([1.0, 2.0, 3.0])

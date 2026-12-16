@@ -85,6 +85,14 @@ def package(doc, spec, base_dir, out_dir, opts):
             elif b["type"] == "animationTiming":
                 packager.bind_animation_timing(index, b.get("count"), scene=b.get("scene"), track=b.get("track"),
                                                header=b.get("header", True), update_rate=b.get("updateRate"))
+            elif b["type"] == "lightPunctual":
+                # each timed attribute is a track index of this media item
+                packager.bind_light_punctual(
+                    b["light"], nature=b.get("nature", "VIRTUAL"),
+                    color=(index, b["color"]) if "color" in b else None,
+                    intensity=(index, b["intensity"]) if "intensity" in b else None,
+                    range_=(index, b["range"]) if "range" in b else None,
+                    header=b.get("header", True), update_rate=b.get("updateRate"))
             elif b["type"] == "metadata":
                 packager.bind_metadata(index, b.get("count"), track=b.get("track"),
                                        component_type=b.get("componentType", "BYTE"),
@@ -92,7 +100,7 @@ def package(doc, spec, base_dir, out_dir, opts):
                                        header=b.get("header", True), update_rate=b.get("updateRate"))
             else:
                 raise click.UsageError(f"unknown binding type '{b['type']}' "
-                                       f"(expected video, audio, animationTiming or metadata)")
+                                       f"(expected video, audio, animationTiming, lightPunctual or metadata)")
     return doc
 
 

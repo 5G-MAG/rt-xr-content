@@ -12,6 +12,7 @@ MPEG_media.media[m]                         uri, mimeType, tracks[{track, codecs
   <- textures[x]     MPEG_texture_video     {accessor: a, width, height, format}   -> material slot
    | nodes[n]        MPEG_audio_spatial     sources[{accessors: [a], ...}]
    | scenes[s]       MPEG_animation_timing  {accessor: a}                          ('glat' track)
+   | (file)          MPEG_lights_punctual   lights[{light, nature, color_accessor: a, ...}]   ('tacc' tracks)
 ```
 
 It also packages timed metadata tracks (ISO/IEC 23090-14 clause 7) into MP4: see [Timed metadata](#timed-metadata).
@@ -104,6 +105,7 @@ Binding keys:
 - video: `material`, `track`, `format`, `slot`, `header`, `poster`, `width`, `height`, `fps`
 - audio: `node`, `track`, `frameSamples`, `header`, `sampleRate`, `attenuation`, `attenuationParameters`, `referenceDistance`, `pregain`
 - animationTiming: `count` (required), `scene` (index or name, default: the default scene), `track`, `header` (default on), `updateRate`
+- lightPunctual: `light` (index or name of a `KHR_lights_punctual` light), `nature` (`PHYSICAL`, `VIRTUAL`, `PHYSICAL_VIRTUAL`, `UNSPECIFIED`; default `VIRTUAL`), and the track index of each timed attribute: `color` (FLOAT VEC3), `intensity` and `range` (FLOAT SCALAR). It adds the light to the `lights` array of `MPEG_lights_punctual` (JSON schema A.16), with one timed accessor and circular buffer per attribute. Without any track, the light keeps its KHR values.
 - metadata: `count` (required), `track`, `componentType` (default `BYTE`), `accessorType` (default `SCALAR`), `header` (default on), `updateRate`. It creates the timed accessor only, for extensions the tool does not set up yet.
 
 ## Timed metadata
@@ -116,7 +118,7 @@ The `package` command muxes timed metadata tracks into an MP4 from a timeline JS
 | `mett` | `mett`, mime `model/gltf+json` | 7.2 | `MPEG_scene_dynamic` |
 | `vcor` | `vcor` with `precision` | 7.4 | `MPEG_mesh_linking` (correspondence) |
 | `post` | `post` with node list and morph target count | 7.5 | `MPEG_mesh_linking` (pose, weights) |
-| `float` | any 4CC, given as `fourcc` | none | Big-endian floats, for accessors the spec defines no carriage for |
+| `float` | `tacc`, or the 4CC given as `fourcc` | none | Big-endian floats for the accessors the spec gives no carriage for (`MPEG_viewport_recommended`, `MPEG_lights_punctual`, `MPEG_lights_texture_based`). `tacc` is a convention of the XR player's media pipeline (rt-xr-maf-native), not part of ISO/IEC 23090-14 |
 
 ```json
 {
