@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/lights_texture_based.jpg",
+    "name": "lights_texture_based",
+    "path": "lights_texture_based.gltf",
+    "summary": "MPEG_lights_texture_based: an equirectangular sky video as the specular image, with timed intensity, rotation and irradiance coefficients ('tacc' timed metadata tracks, 20 s loop), on a mirror, a satin and a matte sphere. README.md gives the expected result."
+}

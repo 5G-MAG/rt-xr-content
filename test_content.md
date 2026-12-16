@@ -102,6 +102,23 @@ Click <a href="lights_punctual"><b>here</a></b> to access the directory which co
 <tr>
 </table>
 
+### Assets to testing IMAGE-BASED LIGHTS
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="lights_texture_based" src="lights_texture_based/metadata/lights_texture_based.jpg"  alt="lights_texture_based"/>
+</td>
+<td>
+Click <a href="lights_texture_based"><b>here</a></b> to access the directory which contains scenes lit by an <b>image-based light that changes over time</b> (MPEG_lights_texture_based: video specular image, timed intensity, rotation and irradiance)<br>
+</td>
+<tr>
+</table>
+
 ### Assets to testing RECOMMENDED VIEWPORT
 
 <table>
@@ -121,7 +138,7 @@ Click <a href="viewport_recommended"><b>here</a></b> to access the directory whi
 
 ## Media configurations
 
-The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`, `MPEG_lights_punctual`, `MPEG_viewport_recommended`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
+The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`, `MPEG_lights_punctual`, `MPEG_lights_texture_based`, `MPEG_viewport_recommended`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
 
 Last checked: 2026-11-03.
 
@@ -153,6 +170,9 @@ Last checked: 2026-11-03.
 | `animation_timing/animation_timing` | 0 `animation_timing.mp4` | MP4 | timed metadata (`glat`) | 1 (track 0) | yes | MPEG_animation_timing (scene) | on / on | autoplay |
 | `lights_punctual/lights_punctual` | 0 `lights_punctual.mp4` | MP4 | 3 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_lights_punctual: lamp color, spot intensity and range | on / on | autoplay |
 | `lights_punctual/lights_punctual_flat` | 0 `lights_punctual.mp4` | MP4 | 3 timed metadata (`tacc`) | 1 (track 0) | yes | MPEG_lights_punctual: lamp color | on / on | autoplay |
+| `lights_texture_based/lights_texture_based` | 0 `lights_texture_based_sky.mp4` | MP4 | video (1024x512, 10 fps) | 1 (auto) | no | video texture: the specular image of MPEG_lights_texture_based (no material) | on / on | autoplay |
+| | 1 `lights_texture_based.mp4` | MP4 | 3 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_lights_texture_based: intensity, rotation, irradiance | on / on | autoplay |
+| `lights_texture_based/lights_texture_based_still` | 0 `lights_texture_based_still.mp4` | MP4 | timed metadata (`tacc`) | 1 (track 0) | yes | MPEG_lights_texture_based: irradiance | on / on | autoplay |
 | `viewport_recommended/viewport_recommended` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_viewport_recommended: translation, rotation, perspective parameters | on / on | autoplay |
 | `viewport_recommended/viewport_recommended_ortho` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 3) | yes | MPEG_viewport_recommended: translation, rotation, orthographic parameters | on / on | autoplay |
 | `viewport_recommended/viewport_recommended_pose` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 2, one per track (tracks 0, 1) | yes | MPEG_viewport_recommended: translation, rotation | on / on | autoplay |
