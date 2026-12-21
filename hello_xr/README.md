@@ -28,3 +28,34 @@ python3 make_hello_xr_gltf.py hello_xr.gltf
 - MPEG_haptic
 - MPEG_texture_video
 - KHR_materials_unlit
+
+## hello_xr_animation_timing
+
+### Summary
+
+Two stage cubes driven by an eight-second loop of glat animation-timing samples.
+
+Generate with `python3 make_hello_xr_gltf.py --variant animation_timing` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_animation_timing
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| 0–2 s | Both cubes spin at different speeds. |
+| 2–4 s | Both pause. |
+| 4–6 s | The left cube reverses; the right cube spins forward. |
+| 6–8 s | Both reset to the initial pose. |
+
+Repackage with `gltf-mpeg-media package hello_xr_animation_timing.timeline.json -o hello_xr_animation_timing.mp4` before regenerating the glTF. Use the `gltf-mpeg-media` environment for the generator.

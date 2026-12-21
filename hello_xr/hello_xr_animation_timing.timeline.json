@@ -1,0 +1,20 @@
+{
+  "tracks": [
+    {
+      "type": "glat",
+      "duration": 8,
+      "samples": [
+        {"t": 0, "events": [
+          {"index": 0, "state": "loop", "startFrame": 0, "endFrame": 2, "speed": 0.75},
+          {"index": 1, "state": "loop", "startFrame": 0, "endFrame": 2, "speed": 1.5}
+        ]},
+        {"t": 2, "applyToAll": true, "events": [{"index": 0, "state": "pause"}]},
+        {"t": 4, "events": [
+          {"index": 0, "state": "loop", "startFrame": 0, "endFrame": 2, "speed": -1},
+          {"index": 1, "state": "loop", "startFrame": 0, "endFrame": 2, "speed": 1}
+        ]},
+        {"t": 6, "applyToAll": true, "events": [{"index": 0, "state": "stop_at_initial"}]}
+      ]
+    }
+  ]
+}

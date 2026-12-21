@@ -45,6 +45,7 @@ Usage: make_hello_xr_gltf.py [--variant NAME] [output.gltf]
 import argparse
 import base64, json, math, os, struct
 from collections import namedtuple
+from pathlib import Path
 
 SceneTools = namedtuple("SceneTools", "add behavior cube node timed_chain vec_accessor")
 VARIANTS = {}
@@ -132,6 +133,49 @@ def quad_mesh_data(w, h):
     return pos, uv, idx
 
 
+def stage_demo(gltf, tools, placement):
+    nodes = {node["name"]: index for index, node in enumerate(gltf["nodes"])}
+    for name, position in placement.items():
+        gltf["nodes"][nodes[name]]["translation"] = position
+    stage = nodes["StageAnchor"]
+    gltf["extensions"]["MPEG_anchor"]["anchors"][0]["requiresAnchoring"] = False
+    camera = tools.add(gltf.setdefault("cameras", []), {
+        "type": "perspective", "perspective": {"yfov": 0.8, "znear": 0.05, "zfar": 30},
+    })
+    gltf["scenes"][0]["nodes"].append(tools.node(name="DemoCamera", camera=camera, translation=[0, 1.25, 1.3]))
+    return nodes, gltf["nodes"][stage]["children"]
+
+
+def timed_media(gltf, variant):
+    from gltf_mpeg_media.chain import Packager
+    from gltf_mpeg_media.probe import probe
+
+    filename = f"hello_xr_{variant}.mp4"
+    packager = Packager(gltf)
+    media = packager.add_media([probe(str(Path(__file__).with_name(filename)), uri=filename)],
+                               name=f"hello_xr {variant}", autoplay=True, loop=True)
+    return packager, media
+
+
+def build_animation_timing(gltf, tools):
+    from gltf_mpeg_media.timeline import load
+
+    positions = {"StageLeft": [-0.32, 1.25, -1.6], "StageRight": [0.32, 1.25, -1.6]}
+    nodes, _ = stage_demo(gltf, tools, positions)
+    time = tools.vec_accessor([(0,), (0.5,), (1,)], "f", "SCALAR", target=None, minmax=True)
+    rotations = tools.vec_accessor([quat_y(angle) for angle in (0, math.pi, 2 * math.pi)], "4f", "VEC4", target=None)
+    gltf["animations"] = [{
+        "name": f"{name} spin", "samplers": [{"input": time, "output": rotations}],
+        "channels": [{"sampler": 0, "target": {"node": nodes[name], "path": "rotation"}}],
+    } for name in positions]
+    packager, media = timed_media(gltf, "animation_timing")
+    track, = load(Path(__file__).with_name("hello_xr_animation_timing.timeline.json"))
+    packager.bind_animation_timing(media, count=track.max_sample_size, track=0)
+
+
+VARIANTS["animation_timing"] = build_animation_timing
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
@@ -141,7 +185,9 @@ def build(pulse_size, variant=None):
     def static_view(data, target):
         while len(blob) % 4:
             blob.append(0)
-        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)})
+        if target is not None:
+            views[-1]["target"] = target
         blob.extend(data)
         return len(views) - 1
 

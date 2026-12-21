@@ -196,3 +196,9 @@ Not covered by any scene:
 # Questions or Comments
 
 If you have any questions, please submit an issue.
+
+### Hello XR extension variants
+
+| Scene | Demonstrates |
+|---|---|
+| [hello_xr_animation_timing](hello_xr/hello_xr_animation_timing.gltf) | Two stage cubes driven by an eight-second loop of glat animation-timing samples. |
