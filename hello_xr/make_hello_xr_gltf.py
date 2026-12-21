@@ -40,9 +40,14 @@ Additions beyond hello_xr, to demonstrate media and texture extensions:
     B pauses it. MEDIA_PLAY and MEDIA_PAUSE are the only control values the text and the schema
     agree on (23090-1), so RESUME and STOP are not used.
 
-Usage: make_hello_xr_gltf.py [output.gltf]
+Usage: make_hello_xr_gltf.py [--variant NAME] [output.gltf]
 """
-import base64, json, math, os, struct, sys
+import argparse
+import base64, json, math, os, struct
+from collections import namedtuple
+
+SceneTools = namedtuple("SceneTools", "add behavior cube node timed_chain vec_accessor")
+VARIANTS = {}
 
 # --- Constants from ISO/IEC 23090-14 (integer enums, per the Annex A JSON schemas) ---
 TRACKABLE_FLOOR, TRACKABLE_VIEWER, TRACKABLE_CONTROLLER = 0, 1, 2
@@ -127,7 +132,7 @@ def quad_mesh_data(w, h):
     return pos, uv, idx
 
 
-def build(pulse_size):
+def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
     buffers = [None]  # buffer 0 filled in at the end
@@ -251,10 +256,12 @@ def build(pulse_size):
         lst.append(item)
         return len(lst) - 1
 
-    def behavior(trigger, acts, activation, control=SEQUENTIAL):
+    def behavior(trigger, acts, activation, control=SEQUENTIAL, *, expression=None, **properties):
         # '#n' = index n in the scene triggers array (see spec-defects: the reference is ambiguous).
-        behaviors.append({"triggers": [trigger], "actions": acts, "triggersCombinationControl": f"#{trigger}",
-                          "triggersActivationControl": activation, "actionsControl": control})
+        trigger_indices = [trigger] if isinstance(trigger, int) else trigger
+        behaviors.append({"triggers": trigger_indices, "actions": acts,
+                          "triggersCombinationControl": f"#{trigger}" if expression is None else expression,
+                          "triggersActivationControl": activation, "actionsControl": control, **properties})
 
     # Squeeze shrinks the hand cube and pulses the controller; release restores it.
     for side, target, body in (("left", left_cube, BODY_HAND_LEFT), ("right", right_cube, BODY_HAND_RIGHT)):
@@ -286,10 +293,7 @@ def build(pulse_size):
         behavior(t, [add(actions, {"type": ACTION_MEDIA, "media": VIDEO_MEDIA, "mediaControl": control})],
                  TRIGGER_ACTIVATE_EACH_ENTER)
 
-    buffers[0] = {"byteLength": len(blob),
-                  "uri": "data:application/octet-stream;base64," + base64.b64encode(bytes(blob)).decode()}
-
-    return {
+    gltf = {
         "asset": {"version": "2.0", "generator": "make_hello_xr_gltf.py (Electric Maple)",
                   "extras": {"source": "OpenXR hello_xr scene", "spec": "ISO/IEC 23090-14:2025"}},
         "extensionsUsed": ["MPEG_anchor", "MPEG_scene_interactivity", "MPEG_media", "MPEG_buffer_circular",
@@ -326,12 +330,25 @@ def build(pulse_size):
         "bufferViews": views,
         "buffers": buffers,
     }
+    if variant is not None:
+        gltf["scenes"][0]["name"] = f"hello_xr_{variant}"
+        VARIANTS[variant](gltf, SceneTools(add, behavior, cube, node, timed_chain, vec_accessor))
+    buffers[0] = {"byteLength": len(blob),
+                  "uri": "data:application/octet-stream;base64," + base64.b64encode(bytes(blob)).decode()}
+    return gltf
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "hello_xr.gltf"
+    parser = argparse.ArgumentParser(description="Generate the hello_xr reference scene or a variant.")
+    parser.add_argument("--variant", choices=sorted(VARIANTS) if VARIANTS else None, metavar="NAME")
+    parser.add_argument("output", nargs="?")
+    args = parser.parse_args()
+    if args.variant is not None and args.variant not in VARIANTS:
+        parser.error(f"unknown variant: {args.variant}")
+    default_name = "hello_xr" if args.variant is None else f"hello_xr_{args.variant}"
+    out = args.output or f"{default_name}.gltf"
     pulse = os.path.join(os.path.dirname(os.path.abspath(out)), PULSE_FILE)
     with open(out, "w") as f:
-        json.dump(build(os.path.getsize(pulse)), f, indent=2)
+        json.dump(build(os.path.getsize(pulse), args.variant), f, indent=2)
         f.write("\n")
     print(f"wrote {out}")
