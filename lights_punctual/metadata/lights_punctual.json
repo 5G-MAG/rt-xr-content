@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/lights_punctual.jpg",
+    "name": "lights_punctual",
+    "path": "lights_punctual.gltf",
+    "summary": "MPEG_lights_punctual in the shape of the JSON schema (lights array): a point light with a timed color and a spot light with a timed intensity and range ('tacc' timed metadata tracks, 20 s loop), a light without accessor, and a control light. README.md gives the expected result."
+}

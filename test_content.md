@@ -68,9 +68,77 @@ Click <a href="video"><b>here</a></b> to access the directory which contains mod
 <tr>
 </table>
 
+### Assets to testing ANIMATION TIMING
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="animation_timing" src="animation_timing/metadata/animation_timing.jpg"  alt="animation_timing"/>
+</td>
+<td>
+Click <a href="animation_timing"><b>here</a></b> to access the directory which contains scenes whose <b>animations are controlled by a timed metadata track</b> (MPEG_animation_timing), with the expected result of each sample<br>
+</td>
+<tr>
+</table>
+
+### Assets to testing LIGHTS
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="lights_punctual" src="lights_punctual/metadata/lights_punctual.jpg"  alt="lights_punctual"/>
+</td>
+<td>
+Click <a href="lights_punctual"><b>here</a></b> to access the directory which contains scenes whose <b>punctual lights change over time</b> (MPEG_lights_punctual: timed color, intensity and range)<br>
+</td>
+<tr>
+</table>
+
+### Assets to testing IMAGE-BASED LIGHTS
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="lights_texture_based" src="lights_texture_based/metadata/lights_texture_based.jpg"  alt="lights_texture_based"/>
+</td>
+<td>
+Click <a href="lights_texture_based"><b>here</a></b> to access the directory which contains scenes lit by an <b>image-based light that changes over time</b> (MPEG_lights_texture_based: video specular image, timed intensity, rotation and irradiance)<br>
+</td>
+<tr>
+</table>
+
+### Assets to testing RECOMMENDED VIEWPORT
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="viewport_recommended" src="viewport_recommended/metadata/viewport_recommended.jpg"  alt="viewport_recommended"/>
+</td>
+<td>
+Click <a href="viewport_recommended"><b>here</a></b> to access the directory which contains scenes whose <b>camera follows a timed recommended viewport</b> (MPEG_viewport_recommended: timed translation, rotation and camera parameters)<br>
+</td>
+<tr>
+</table>
+
 ## Media configurations
 
-The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
+The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`, `MPEG_lights_punctual`, `MPEG_lights_texture_based`, `MPEG_viewport_recommended`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
 
 Last checked: 2026-11-03.
 
@@ -98,6 +166,17 @@ Last checked: 2026-11-03.
 | | 2 `Sound03.mp3` | MP3 | audio | 1 (`count` 5) | yes | Cone.002 | off / off | action: play when the Cylinder becomes visible |
 | `geometry/UseCase_03-variant1` | 0, 1, 2 `Sound01/02/03.mp3` | MP3 | audio | 1 each (`count` 5) | yes | Cone, Cone.001, Cone.002 | off / on | action: play and stop on proximity |
 | `geometry/UseCase_03-variant3` | 0, 1, 2 `Sound01/02/03.mp3` | MP3 | audio | 1 each (`count` 5) | yes | Cone, Cone.001, Cone.002 | off / off | never (no action) |
+| `animation_timing/animation_timing_basic` | 0 `animation_timing_basic.mp4` | MP4 | timed metadata (`glat`) | 1 (track 0) | yes | MPEG_animation_timing (scene) | on / on | autoplay |
+| `animation_timing/animation_timing` | 0 `animation_timing.mp4` | MP4 | timed metadata (`glat`) | 1 (track 0) | yes | MPEG_animation_timing (scene) | on / on | autoplay |
+| `lights_punctual/lights_punctual` | 0 `lights_punctual.mp4` | MP4 | 3 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_lights_punctual: lamp color, spot intensity and range | on / on | autoplay |
+| `lights_punctual/lights_punctual_flat` | 0 `lights_punctual.mp4` | MP4 | 3 timed metadata (`tacc`) | 1 (track 0) | yes | MPEG_lights_punctual: lamp color | on / on | autoplay |
+| `lights_texture_based/lights_texture_based` | 0 `lights_texture_based_sky.mp4` | MP4 | video (1024x512, 10 fps) | 1 (auto) | no | video texture: the specular image of MPEG_lights_texture_based (no material) | on / on | autoplay |
+| | 1 `lights_texture_based.mp4` | MP4 | 3 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_lights_texture_based: intensity, rotation, irradiance | on / on | autoplay |
+| `lights_texture_based/lights_texture_based_still` | 0 `lights_texture_based_still.mp4` | MP4 | timed metadata (`tacc`) | 1 (track 0) | yes | MPEG_lights_texture_based: irradiance | on / on | autoplay |
+| `viewport_recommended/viewport_recommended` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_viewport_recommended: translation, rotation, perspective parameters | on / on | autoplay |
+| `viewport_recommended/viewport_recommended_ortho` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 3) | yes | MPEG_viewport_recommended: translation, rotation, orthographic parameters | on / on | autoplay |
+| `viewport_recommended/viewport_recommended_pose` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 2, one per track (tracks 0, 1) | yes | MPEG_viewport_recommended: translation, rotation | on / on | autoplay |
+| `viewport_recommended/viewport_recommended_type_mismatch` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_viewport_recommended: translation, rotation, perspective parameters | on / on | autoplay |
 
 Notes:
 - "auto" means the buffer has no `tracks`: the media pipeline picks the media's track of the matching kind.
@@ -130,3 +209,7 @@ If you have any questions, please submit an issue.
 | [hello_xr_ycbcr](hello_xr/hello_xr_ycbcr.gltf) | A three-plane 4:2:0 video texture using the BT.709 narrow-range sampler. |
 | [hello_xr_ycbcr_nv12](hello_xr/hello_xr_ycbcr_nv12.gltf) | A two-plane NV12 video texture using the BT.709 narrow-range sampler. |
 | [hello_xr_ycbcr_bt601](hello_xr/hello_xr_ycbcr_bt601.gltf) | A three-plane 4:2:0 video texture using the BT.601 full-range sampler and a matching H.264 encode. |
+| [hello_xr_animation_timing](hello_xr/hello_xr_animation_timing.gltf) | Two stage cubes driven by an eight-second loop of glat animation-timing samples. |
+| [hello_xr_lights](hello_xr/hello_xr_lights.gltf) | A timed spot light, a static point light and an equirectangular environment over the stage. |
+| [hello_xr_viewport](hello_xr/hello_xr_viewport.gltf) | Timed camera translation, yaw, field of view and clipping on an eight-second loop. |
+| [hello_xr_mesh_linking](hello_xr/hello_xr_mesh_linking.gltf) | An animated skinned shadow cube and a dependent cube linked by vcor triangle indices and a post link pose. |

@@ -1,0 +1,30 @@
+{
+  "tracks": [
+    {"type": "float", "duration": 8, "samples": [
+      {"t": 0, "values": [1, 0.2, 0.12]}, {"t": 2, "values": [0.12, 0.4, 1]},
+      {"t": 4, "values": [0.2, 1, 0.3]}, {"t": 6, "values": [1, 0.8, 0.4]}
+    ]},
+    {"type": "float", "duration": 8, "samples": [
+      {"t": 0, "values": [8]}, {"t": 2, "values": [2]},
+      {"t": 4, "values": [12]}, {"t": 6, "values": [4]}
+    ]},
+    {"type": "float", "duration": 8, "samples": [
+      {"t": 0, "values": [4]}, {"t": 2, "values": [0.9]},
+      {"t": 4, "values": [4]}, {"t": 6, "values": [2]}
+    ]},
+    {"type": "float", "duration": 8, "samples": [
+      {"t": 0, "values": [0.9]}, {"t": 2, "values": [0.3]},
+      {"t": 4, "values": [0.9]}, {"t": 6, "values": [0.6]}
+    ]},
+    {"type": "float", "duration": 8, "samples": [
+      {"t": 0, "values": [0, 0, 0, 1]}, {"t": 2, "values": [0, 0.70710678, 0, 0.70710678]},
+      {"t": 4, "values": [0, 1, 0, 0]}, {"t": 6, "values": [0, -0.70710678, 0, 0.70710678]}
+    ]},
+    {"type": "float", "duration": 8, "samples": [
+      {"t": 0, "values": [
+        0.6, 0.6, 0.6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+      ]}
+    ]}
+  ]
+}

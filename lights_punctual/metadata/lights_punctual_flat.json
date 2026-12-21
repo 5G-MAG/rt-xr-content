@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/lights_punctual_flat.jpg",
+    "name": "lights_punctual_flat",
+    "path": "lights_punctual_flat.gltf",
+    "summary": "MPEG_lights_punctual in the flat shape of Table 58: one point light with a timed color ('tacc' timed metadata track, 20 s loop)."
+}

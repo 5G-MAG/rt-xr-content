@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "hello_xr_screen_poster.png",
+    "path": "hello_xr_mesh_linking.gltf",
+    "name": "hello_xr_mesh_linking",
+    "summary": "An animated skinned shadow cube and a dependent cube linked by vcor triangle indices and a post link pose."
+}

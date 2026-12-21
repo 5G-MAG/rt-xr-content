@@ -11,11 +11,17 @@ MPEG_media.media[m]                         uri, mimeType, tracks[{track, codecs
   <- accessors[a]    MPEG_accessor_timed    {immutable, suggestedUpdateRate[, bufferView: header]}
   <- textures[x]     MPEG_texture_video     {accessor: a, width, height, format}   -> material slot
    | nodes[n]        MPEG_audio_spatial     sources[{accessors: [a], ...}]
+   | scenes[s]       MPEG_animation_timing  {accessor: a}                          ('glat' track)
+   | (file)          MPEG_lights_punctual   lights[{light, nature, color_accessor: a, ...}]   ('tacc' tracks)
+   | (file)          MPEG_lights_texture_based lights[{irradianceAccessor: a, ..., specularImages: [x]}]  ('tacc' tracks)
+   | scenes[s]       MPEG_viewport_recommended {translation: a, rotation: a, parameters: a}    ('tacc' tracks)
 ```
+
+It also packages timed metadata tracks (ISO/IEC 23090-14 clause 7) into MP4: see [Timed metadata](#timed-metadata).
 
 ## Install
 
-You need Python 3.9 or later, plus [GPAC](https://gpac.io). The tool uses `MP4Box` to probe MP4 files and `gpac` to extract poster frames.
+You need Python 3.9 or later, plus [GPAC](https://gpac.io). The tool uses `MP4Box` to probe MP4 files, `gpac` to extract poster frames, and the GPAC Python bindings to package timed metadata (see [GPAC Python bindings](#gpac-python-bindings)).
 
 ```sh
 pip install -e tools/gltf-mpeg-media        # add [test] for pytest
@@ -37,6 +43,9 @@ gltf-mpeg-media add scene.gltf -o scene.gltf \
 gltf-mpeg-media add scene.gltf -o scene.gltf \
     --video bbb_360p_48k.mp4 --material tv_glass_ekran \
     --audio bbb_360p_48k.mp4 --node Speaker
+
+# mux timed metadata tracks (e.g. animation timing) into an MP4
+gltf-mpeg-media package anim.timeline.json -o anim.mp4
 
 # remove all MPEG media objects, e.g. to re-package a Blender MPEG exporter output
 gltf-mpeg-media strip scene.gltf -o clean.gltf
@@ -95,13 +104,79 @@ Paths in a spec file are relative to the spec file. When a media item has severa
 Media item keys: `name`, `uri` or `alternatives`, `autoplay`, `autoplayGroup`, `loop`, `controls`, `startTime`, `startTimeOffset`, `endTimeOffset`.
 
 Binding keys:
-- video: `material`, `track`, `format`, `slot`, `header`, `poster`, `width`, `height`, `fps`
+- video: `material`, `track`, `format`, `slot`, `header`, `poster`, `width`, `height`, `fps`, `name`. Without `material`, the video texture is not assigned to a material (for example the specular image of `lightTextureBased`), and `name` names it.
 - audio: `node`, `track`, `frameSamples`, `header`, `sampleRate`, `attenuation`, `attenuationParameters`, `referenceDistance`, `pregain`
+- animationTiming: `count` (required), `scene` (index or name, default: the default scene), `track`, `header` (default on), `updateRate`
+- lightPunctual: `light` (index or name of a `KHR_lights_punctual` light), `nature` (`PHYSICAL`, `VIRTUAL`, `PHYSICAL_VIRTUAL`, `UNSPECIFIED`; default `VIRTUAL`), and the track index of each timed attribute: `color` (FLOAT VEC3), `intensity` and `range` (FLOAT SCALAR). It adds the light to the `lights` array of `MPEG_lights_punctual` (JSON schema A.16), with one timed accessor and circular buffer per attribute. Without any track, the light keeps its KHR values.
+- lightTextureBased: `specularImages` (1 or 6 texture indices or names, e.g. a video texture of an earlier media item), the track index of each timed attribute: `irradiance` (required; 27 floats per sample, 9 RGB coefficients, FLOAT VEC3), `intensity` (FLOAT SCALAR), `rotation` (FLOAT VEC4, a unit quaternion), and `scene` (index or name, default: the default scene), `name`, `nature`, `position`, `projection` (`EQUIRECTANGULAR` or `CUBEMAP`). It adds the light to the `lights` array of `MPEG_lights_texture_based` and lists it in the scene-level extension.
+- viewportRecommended: `scene` (index or name, default: the default scene), `name`, `cameraType` (`perspective` or `orthographic`, written as the extension's `type`), and the track index of each timed attribute: `translation` (FLOAT VEC3), `rotation` (FLOAT VEC4, a unit quaternion), `parameters` (FLOAT VEC4: aspectRatio, yfov, zfar, znear for a perspective camera; xmag, ymag, zfar, znear for an orthographic one). At least one is needed.
+- metadata: `count` (required), `track`, `componentType` (default `BYTE`), `accessorType` (default `SCALAR`), `header` (default on), `updateRate`. It creates the timed accessor only, for extensions the tool does not set up yet.
+
+## Timed metadata
+
+The `package` command muxes timed metadata tracks into an MP4 from a timeline JSON file:
+
+| Track type | Sample entry | Clause | Used by |
+|---|---|---|---|
+| `glat` | `glat` | 7.6 | `MPEG_animation_timing` |
+| `mett` | `mett`, mime `model/gltf+json` | 7.2 | `MPEG_scene_dynamic` |
+| `vcor` | `vcor` with `precision` | 7.4 | `MPEG_mesh_linking` (correspondence) |
+| `post` | `post` with node list and morph target count | 7.5 | `MPEG_mesh_linking` (pose, weights) |
+| `float` | `tacc`, or the 4CC given as `fourcc` | none | Big-endian floats for the accessors the spec gives no carriage for (`MPEG_viewport_recommended`, `MPEG_lights_punctual`, `MPEG_lights_texture_based`). `tacc` is a convention of the XR player's media pipeline (rt-xr-maf-native), not part of ISO/IEC 23090-14 |
+
+```json
+{
+  "timescale": 1000,
+  "tracks": [
+    {"type": "glat", "duration": 20, "samples": [
+      {"t": 0, "events": [{"index": 0, "state": "play", "speed": 1.0}]},
+      {"t": 5, "events": [{"index": 0, "state": "loop", "startFrame": 2, "endFrame": 10,
+                           "channels": [{"weight": 255, "channel": 0}]}]},
+      {"t": 12, "applyToAll": true, "events": [{"index": 0, "state": "pause"}]}]},
+    {"type": "mett", "samples": [
+      {"t": 0, "gltf": {"asset": {"version": "2.0"}}},
+      {"t": 2, "patch": [{"op": "add", "path": "/nodes/-", "value": {"name": "n"}}]}]},
+    {"type": "vcor", "precision": 2, "samples": [{"t": 0, "faceIndices": [0, 1, 1]}]},
+    {"type": "post", "nodes": [4, 7], "morphTargets": 1,
+     "samples": [{"t": 0, "matrices": [[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1], [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]],
+                  "weights": [0.5]}]}
+  ]
+}
+```
+
+- `t` is in seconds. A sample lasts until the next one, and the last one until `duration` (the end of the track, in seconds), or one second when `duration` is absent.
+- `glat` event keys: `index` (glTF animation), `state` (`play`, `stop_at_initial`, `stop_at_final`, `pause`, `restart`, `update`, `loop`, `loop_relative`, or a number), `speed` (stored as 16.16 fixed point), `startFrame` and `endFrame` (`loop` only), `order`, `channels`.
+- A `mett` track starts with a glTF document (`gltf`, a sync sample), followed by JSON patches (`patch`).
+
+```sh
+gltf-mpeg-media package anim.timeline.json -o anim.mp4 --gpac ~/code/gpac
+```
+
+The command prints each track's index in the MP4 and its largest sample (`maxSampleSize`). The `count` of an `animationTiming` or `metadata` binding must be at least that size, in accessor elements (bytes for `glat`):
+
+```json
+{"media": [{"name": "anim", "uri": "anim.mp4", "loop": true,
+            "bindings": [{"type": "animationTiming", "track": 0, "count": 64}]}]}
+```
+
+A media item with only metadata tracks gets the MIME type `application/mp4`.
+
+### GPAC Python bindings
+
+`package` uses the GPAC Python bindings (`libgpac`), which come with GPAC: `share/python` in a source tree, or `share/gpac/python` in an install. Use `--gpac` (or `GPAC_PATH`) to point to a GPAC source tree built in place or an install prefix. Without it, the tool uses an importable `libgpac` module, then the Homebrew install. The library is loaded from that location, whatever `DYLD_LIBRARY_PATH` says.
+
+Use a Python that can load `libgpac`. On macOS, Xcode's `python3` cannot; Homebrew's can.
+
+Notes:
+- The sample entry type is passed to GPAC as the codec ID. GPAC writes an unknown codec ID as a generic sample entry with that 4CC, and the decoder configuration as the entry fields. `mett` is written by GPAC natively.
+- The output is reproducible. The movie, track and media headers get a fixed date: `SOURCE_DATE_EPOCH`, or 1970-01-01 when it is not set. Rerunning on an unchanged timeline gives the same file.
+- The optional `GLTFPatchConfigBox` of `mett` (7.2.2) is not written.
+- `MP4Box -info` reports "Unknown box type glat in parent stsd" for the generic entries. This is informative only.
 
 ## What gets probed
 
 **MP4**, from `MP4Box -info`:
-- Only video (`vide`) and audio (`soun`) tracks are listed. MPEG-4 Systems tracks such as OD and BIFS are skipped.
+- Video (`vide`), audio (`soun`) and timed metadata (`meta`) tracks are listed. MPEG-4 Systems tracks such as OD and BIFS are skipped. For a metadata track, `codecs` is the sample entry type (e.g. `glat`).
 - The track selector is `#track_ID=<tkhd track_ID>`.
 - `codecs` is the RFC 6381 string reported by GPAC.
 - The frame rate comes from the CFR rate or samples / duration, which also works for fragmented files.

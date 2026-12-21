@@ -96,7 +96,8 @@ def test_combined_media_video_and_audio():
 
     # unrelated extensions preserved, chain extensions declared
     assert g["nodes"][1]["extensions"]["MPEG_anchor"] == {"anchor": 0}
-    for name in G.CHAIN_EXTENSIONS:
+    for name in (G.MPEG_MEDIA, G.MPEG_BUFFER_CIRCULAR, G.MPEG_ACCESSOR_TIMED, G.MPEG_TEXTURE_VIDEO,
+                 G.MPEG_AUDIO_SPATIAL):
         assert name in g["extensionsUsed"] and name in g["extensionsRequired"]
     assert "MPEG_anchor" not in g["extensionsRequired"]
 
@@ -197,3 +198,222 @@ def test_strip_reindexes_and_removes_sourceless_video_textures():
     assert g["materials"][1] == {"name": "TV", "pbrMetallicRoughness": {}}
     assert len(g["buffers"]) == 1 and len(g["bufferViews"]) == 1
     assert g["extensionsUsed"] == ["MPEG_anchor"]
+
+
+# -- timed metadata ------------------------------------------------------------------
+
+def meta_mp4(uri="anim.mp4", entries=("glat",)):
+    from gltf_mpeg_media.model import METADATA
+    return MediaInfo(uri=uri, mime_type="application/mp4", tracks=[
+        TrackInfo(METADATA, str(i + 1), f"#track_ID={i + 1}", cc) for i, cc in enumerate(entries)])
+
+
+def test_animation_timing_on_default_scene():
+    g = scene()
+    p = Packager(g, count=3)
+    m = p.add_media([meta_mp4()], name="anim", loop=True)
+    accessor = p.bind_animation_timing(m, count=49)
+
+    assert g["scenes"][0]["extensions"]["MPEG_animation_timing"] == {"accessor": accessor}
+    a = g["accessors"][accessor]
+    assert (a["componentType"], a["type"], a["count"]) == (5120, "SCALAR", 49)
+    timed = a["extensions"]["MPEG_accessor_timed"]
+    # header view at offset 0, data after it (aligned): MAF detects the header from the data offset
+    header = g["bufferViews"][timed["bufferView"]]
+    data = g["bufferViews"][a["bufferView"]]
+    assert header["byteOffset"] == 0 and header["byteLength"] == header_size(5120, "SCALAR") == 26
+    assert data["byteOffset"] == 28 and data["byteLength"] == 49
+    buffer = g["buffers"][data["buffer"]]
+    assert buffer["byteLength"] == (28 + 49) * 3
+    assert buffer["extensions"]["MPEG_buffer_circular"] == {"count": 3, "media": m, "tracks": [0]}
+    assert g["extensions"]["MPEG_media"]["media"][m]["alternatives"][0]["mimeType"] == "application/mp4"
+    assert "MPEG_animation_timing" in g["extensionsUsed"]
+
+
+def test_animation_timing_selects_track_and_checks_entry():
+    g = scene()
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("mett", "glat"))])
+    # explicitly, or by default (the first metadata track), the mett track is refused
+    for track in (0, None):
+        with pytest.raises(ProbeError, match="needs a 'glat' track"):
+            p.bind_animation_timing(m, count=17, track=track)
+    accessor = p.bind_animation_timing(m, count=17, track=1)
+    circular = g["buffers"][g["bufferViews"][g["accessors"][accessor]["bufferView"]]["buffer"]]
+    assert circular["extensions"]["MPEG_buffer_circular"]["tracks"] == [1]
+
+
+def test_metadata_requires_count():
+    p = Packager(scene())
+    m = p.add_media([meta_mp4()])
+    with pytest.raises(ValueError, match="count"):
+        p.bind_metadata(m, None)
+
+
+def test_strip_removes_animation_timing():
+    original = scene()
+    g = copy.deepcopy(original)
+    p = Packager(g)
+    p.bind_animation_timing(p.add_media([meta_mp4()]), count=17)
+    strip(g)
+    assert g == original
+
+
+# -- MPEG_lights_punctual ------------------------------------------------------------------
+
+def lit_scene():
+    g = scene()
+    g["extensions"] = {"KHR_lights_punctual": {"lights": [{"name": "lamp", "type": "point", "intensity": 3},
+                                                          {"name": "spot", "type": "spot", "spot": {}}]}}
+    g["extensionsUsed"].append("KHR_lights_punctual")
+    return g
+
+
+def test_light_punctual_entries_follow_the_schema():
+    g = lit_scene()
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc", "tacc", "tacc"))], loop=True)
+    lamp = p.bind_light_punctual("lamp", color=(m, 0))
+    spot = p.bind_light_punctual(1, nature="UNSPECIFIED", intensity=(m, 1), range_=(m, 2))
+    p.bind_light_punctual("lamp", nature="PHYSICAL")  # constant values only
+
+    lights = g["extensions"]["MPEG_lights_punctual"]["lights"]
+    assert lights[0] == lamp and lights[1] == spot
+    assert lights[2] == {"light": 0, "nature": "PHYSICAL"}
+    assert set(lamp) == {"light", "nature", "color_accessor"} and lamp["nature"] == "VIRTUAL"
+    color = g["accessors"][lamp["color_accessor"]]
+    assert (color["componentType"], color["type"], color["count"]) == (FLOAT, "VEC3", 1)
+    for key in ("intensity_accessor", "range_accessor"):
+        a = g["accessors"][spot[key]]
+        assert (a["componentType"], a["type"], a["count"]) == (FLOAT, "SCALAR", 1)
+    tracks = [g["buffers"][g["bufferViews"][g["accessors"][e[k]]["bufferView"]]["buffer"]]
+              ["extensions"]["MPEG_buffer_circular"]["tracks"]
+              for e, k in ((lamp, "color_accessor"), (spot, "intensity_accessor"), (spot, "range_accessor"))]
+    assert tracks == [[0], [1], [2]]
+    assert "MPEG_lights_punctual" in g["extensionsUsed"]
+
+
+def test_light_punctual_errors():
+    p = Packager(lit_scene())
+    with pytest.raises(ValueError, match="nature"):
+        p.bind_light_punctual(0, nature="SUN")
+    with pytest.raises(ValueError, match="no light 5"):
+        p.bind_light_punctual(5)
+    with pytest.raises(ValueError, match="0 match"):
+        p.bind_light_punctual("moon")
+
+
+def test_strip_removes_lights_punctual_and_reindexes():
+    original = lit_scene()
+    g = copy.deepcopy(original)
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc",))])
+    entry = p.bind_light_punctual("lamp", color=(m, 0))
+    # index remapping (G.remove) sees the light's accessors
+    assert (entry, "color_accessor") in [(c, k) for c, k in G.references(g, "accessors")]
+    strip(g)
+    assert g == original
+
+
+# -- MPEG_lights_texture_based -------------------------------------------------------------
+
+def video_only_mp4(uri="sky.mp4", w=1024, h=512, fps=10.0):
+    return MediaInfo(uri=uri, mime_type="video/mp4", tracks=[
+        TrackInfo(VIDEO, "1", "#track_ID=1", "avc1.640028", width=w, height=h, fps=fps)])
+
+
+def test_video_texture_without_material():
+    g = scene()
+    p = Packager(g)
+    m = p.add_media([video_only_mp4()], loop=True)
+    tex = p.bind_video(m, None, name="sky")
+    t = g["textures"][tex]
+    assert t["name"] == "sky" and "source" not in t
+    assert t["extensions"]["MPEG_texture_video"]["width"] == 1024
+    # no material uses it, the Screen material keeps its texture
+    assert g["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"] == 0
+
+
+def test_light_texture_based_entry_and_scene_list():
+    g = scene()
+    p = Packager(g, count=3)
+    sky = p.add_media([video_only_mp4()], loop=True)
+    tex = p.bind_video(sky, None, name="sky")
+    values = p.add_media([meta_mp4(uri="values.mp4", entries=("tacc", "tacc", "tacc"))], loop=True)
+    light = p.bind_light_texture_based(["sky"], (values, 2), intensity=(values, 0), rotation=(values, 1),
+                                       name="sky light", nature="VIRTUAL")
+
+    ext = g["extensions"]["MPEG_lights_texture_based"]
+    entry = ext["lights"][light]
+    assert light == 0 and entry["specularImages"] == [tex]
+    assert set(entry) == {"name", "nature", "rotationAccessor", "intensityAccessor", "irradianceAccessor",
+                          "specularImages"}
+    shapes = {k: (g["accessors"][entry[k]]["componentType"], g["accessors"][entry[k]]["type"],
+                  g["accessors"][entry[k]]["count"])
+              for k in ("rotationAccessor", "intensityAccessor", "irradianceAccessor")}
+    assert shapes == {"rotationAccessor": (FLOAT, "VEC4", 1), "intensityAccessor": (FLOAT, "SCALAR", 1),
+                      "irradianceAccessor": (FLOAT, "VEC3", 9)}
+    assert g["scenes"][0]["extensions"]["MPEG_lights_texture_based"] == {"light": [0]}
+    assert "MPEG_lights_texture_based" in g["extensionsUsed"]
+    # index remapping sees the light's accessors and textures
+    assert (entry, "irradianceAccessor") in list(G.references(g, "accessors"))
+    assert (entry["specularImages"], 0) in list(G.references(g, "textures"))
+
+
+def test_light_texture_based_errors():
+    g = scene()
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc",))])
+    with pytest.raises(ValueError, match="mandatory"):
+        p.bind_light_texture_based([0], None)
+    with pytest.raises(ValueError, match="1 or 6"):
+        p.bind_light_texture_based([0, 0], (m, 0))
+    with pytest.raises(ValueError, match="CUBEMAP"):
+        p.bind_light_texture_based([0] * 6, (m, 0))
+    with pytest.raises(ValueError, match="projection"):
+        p.bind_light_texture_based([0], (m, 0), projection="FISHEYE")
+    with pytest.raises(ValueError, match="does not exist"):
+        p.bind_light_texture_based([4], (m, 0))
+
+
+def test_strip_removes_lights_texture_based():
+    original = scene()
+    g = copy.deepcopy(original)
+    p = Packager(g)
+    sky = p.add_media([video_only_mp4()])
+    tex = p.bind_video(sky, None)
+    values = p.add_media([meta_mp4(uri="values.mp4", entries=("tacc",))])
+    p.bind_light_texture_based([tex], (values, 0))
+    strip(g)
+    assert g == original
+
+
+# -- MPEG_viewport_recommended -------------------------------------------------------------
+
+def test_viewport_recommended_on_scene():
+    g = scene()
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc", "tacc", "tacc"))], loop=True)
+    vp = p.bind_viewport_recommended(name="orbit", type_="perspective", translation=(m, 0), rotation=(m, 1),
+                                     parameters=(m, 2))
+    assert g["scenes"][0]["extensions"]["MPEG_viewport_recommended"] == vp
+    assert vp["name"] == "orbit" and vp["type"] == "perspective"
+    shapes = {k: (g["accessors"][vp[k]]["componentType"], g["accessors"][vp[k]]["type"], g["accessors"][vp[k]]["count"])
+              for k in ("translation", "rotation", "parameters")}
+    assert shapes == {"translation": (FLOAT, "VEC3", 1), "rotation": (FLOAT, "VEC4", 1), "parameters": (FLOAT, "VEC4", 1)}
+    assert "MPEG_viewport_recommended" in g["extensionsUsed"]
+
+
+def test_viewport_recommended_errors_and_strip():
+    original = scene()
+    g = copy.deepcopy(original)
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("tacc",))])
+    with pytest.raises(ValueError, match="at least one"):
+        p.bind_viewport_recommended()
+    with pytest.raises(ValueError, match="camera type"):
+        p.bind_viewport_recommended(type_="fisheye", translation=(m, 0))
+    vp = p.bind_viewport_recommended(translation=(m, 0))
+    assert (vp, "translation") in [(c, k) for c, k in G.references(g, "accessors")]
+    strip(g)
+    assert g == original

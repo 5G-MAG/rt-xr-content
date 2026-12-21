@@ -45,6 +45,7 @@ Usage: make_hello_xr_gltf.py [--variant NAME] [output.gltf]
 import argparse
 import base64, json, math, os, struct
 from collections import namedtuple
+from pathlib import Path
 
 SceneTools = namedtuple("SceneTools", "add behavior cube node timed_chain vec_accessor")
 VARIANTS = {}
@@ -428,6 +429,148 @@ def build_ycbcr_bt601(gltf, tools):
 VARIANTS["ycbcr_bt601"] = build_ycbcr_bt601
 
 
+def stage_demo(gltf, tools, placement):
+    nodes = {node["name"]: index for index, node in enumerate(gltf["nodes"])}
+    for name, position in placement.items():
+        gltf["nodes"][nodes[name]]["translation"] = position
+    stage = nodes["StageAnchor"]
+    gltf["extensions"]["MPEG_anchor"]["anchors"][0]["requiresAnchoring"] = False
+    camera = tools.add(gltf.setdefault("cameras", []), {
+        "type": "perspective", "perspective": {"yfov": 0.8, "znear": 0.05, "zfar": 30},
+    })
+    gltf["scenes"][0]["nodes"].append(tools.node(name="DemoCamera", camera=camera, translation=[0, 1.25, 1.3]))
+    return nodes, gltf["nodes"][stage]["children"]
+
+
+def timed_media(gltf, variant):
+    from gltf_mpeg_media.chain import Packager
+    from gltf_mpeg_media.probe import probe
+
+    filename = f"hello_xr_{variant}.mp4"
+    packager = Packager(gltf)
+    media = packager.add_media([probe(str(Path(__file__).with_name(filename)), uri=filename)],
+                               name=f"hello_xr {variant}", autoplay=True, loop=True)
+    return packager, media
+
+
+def build_animation_timing(gltf, tools):
+    from gltf_mpeg_media.timeline import load
+
+    positions = {"StageLeft": [-0.32, 1.25, -1.6], "StageRight": [0.32, 1.25, -1.6]}
+    nodes, _ = stage_demo(gltf, tools, positions)
+    time = tools.vec_accessor([(0,), (0.5,), (1,)], "f", "SCALAR", target=None, minmax=True)
+    rotations = tools.vec_accessor([quat_y(angle) for angle in (0, math.pi, 2 * math.pi)], "4f", "VEC4", target=None)
+    gltf["animations"] = [{
+        "name": f"{name} spin", "samplers": [{"input": time, "output": rotations}],
+        "channels": [{"sampler": 0, "target": {"node": nodes[name], "path": "rotation"}}],
+    } for name in positions]
+    packager, media = timed_media(gltf, "animation_timing")
+    track, = load(Path(__file__).with_name("hello_xr_animation_timing.timeline.json"))
+    packager.bind_animation_timing(media, count=track.max_sample_size, track=0)
+
+
+VARIANTS["animation_timing"] = build_animation_timing
+
+
+def build_lights(gltf, tools):
+    positions = {"StageLeft": [-0.38, 1.15, -1.6], "Stage": [0, 1.15, -1.6],
+                 "StageRight": [0.38, 1.15, -1.6]}
+    nodes, stage = stage_demo(gltf, tools, positions)
+    cube = gltf["meshes"][0]["primitives"][0]
+    attributes = {key: value for key, value in cube["attributes"].items() if key != "COLOR_0"}
+    for name, metallic, roughness in (("StageLeft", 0, 0.8), ("Stage", 0, 0.45), ("StageRight", 1, 0.14)):
+        material = tools.add(gltf["materials"], {"name": name, "pbrMetallicRoughness": {
+            "baseColorFactor": [0.8, 0.8, 0.8, 1], "metallicFactor": metallic, "roughnessFactor": roughness,
+        }})
+        gltf["nodes"][nodes[name]]["mesh"] = tools.add(gltf["meshes"], {
+            "primitives": [{"attributes": attributes, "material": material}],
+        })
+
+    khr = "KHR_lights_punctual"
+    gltf["extensionsUsed"].append(khr)
+    gltf["extensions"][khr] = {"lights": [
+        {"name": "Stage point", "type": "point", "intensity": 6, "range": 4},
+        {"name": "Stage spot", "type": "spot", "intensity": 8, "range": 4,
+         "spot": {"innerConeAngle": 0.2, "outerConeAngle": 0.6}},
+    ]}
+    stage.append(tools.node(name="StagePoint", translation=[-0.45, 1.4, -0.75],
+                            extensions={khr: {"light": 0}}))
+    stage.append(tools.node(name="StageSpot", translation=[0.35, 1.2, -0.65],
+                            extensions={khr: {"light": 1}}))
+
+    sky = tools.add(gltf["images"], {"uri": "hello_xr_sky.png", "mimeType": "image/png"})
+    texture = tools.add(gltf["textures"], {"name": "Stage environment", "source": sky})
+    package, media = timed_media(gltf, "lights")
+    punctual = package.bind_light_punctual(1, color=(media, 0), intensity=(media, 1),
+                                          range_=(media, 2), update_rate=1)
+    # The development player reads the single flat punctual-light entry.
+    gltf["extensions"]["MPEG_lights_punctual"] = punctual
+    package.bind_light_texture_based([texture], (media, 5), intensity=(media, 3), rotation=(media, 4),
+                                     projection="EQUIRECTANGULAR", update_rate=1)
+
+
+VARIANTS["lights"] = build_lights
+
+
+def build_viewport(gltf, tools):
+    stage_demo(gltf, tools, {"StageLeft": [-0.38, 1.15, -1.6], "Stage": [0, 1.15, -1.6],
+                             "StageRight": [0.38, 1.15, -1.6]})
+    package, media = timed_media(gltf, "viewport")
+    viewport = package.bind_viewport_recommended(name="Stage inspection", type_="perspective",
+                                                  translation=(media, 0), rotation=(media, 1),
+                                                  parameters=(media, 2), update_rate=1)
+    gltf["scenes"][0]["extensions"]["MPEG_viewport_recommended"] = {"viewports": [viewport]}
+
+
+VARIANTS["viewport"] = build_viewport
+
+
+def build_mesh_linking(gltf, tools):
+    extension = "MPEG_mesh_linking"
+    gltf["extensionsUsed"].append(extension)
+    stage_demo(gltf, tools, {"StageLeft": [-0.55, 1.15, -1.6]})
+    joint = tools.node(name="ShadowJoint")
+    skin = tools.add(gltf.setdefault("skins", []), {"joints": [joint], "skeleton": joint})
+
+    vertices, _, _ = cube_mesh_data()
+    cube = gltf["meshes"][0]["primitives"][0]
+    positioned = [(0.35 * x - 0.1, 0.35 * y + 1.25, 0.35 * z - 1.8) for x, y, z in vertices]
+    position = tools.vec_accessor(positioned, "3f", "VEC3", minmax=True)
+    joints = tools.vec_accessor([(0, 0, 0, 0)] * len(vertices), "4B", "VEC4", component_type=UNSIGNED_BYTE)
+    weights = tools.vec_accessor([(1, 0, 0, 0)] * len(vertices), "4f", "VEC4")
+    shadow = tools.add(gltf["meshes"], {"name": "ShadowCube", "primitives": [{
+        **cube, "attributes": {**cube["attributes"], "POSITION": position, "JOINTS_0": joints, "WEIGHTS_0": weights},
+    }]})
+    shadow_node = tools.node(name="SkinnedShadow", mesh=shadow, skin=skin)
+
+    # Keep part of the skinned cube visible beside the dependent cube as it moves.
+    offset = tools.vec_accessor([(x + 0.21, y, z + 0.02) for x, y, z in positioned], "3f", "VEC3", minmax=True)
+    attributes = {"POSITION": offset, "NORMAL": cube["attributes"]["NORMAL"]}
+    yellow = tools.add(gltf["materials"], {"name": "LinkedGold", "pbrMetallicRoughness": {
+        "baseColorFactor": [1, 0.65, 0.1, 1],
+    }, "extensions": {"KHR_materials_unlit": {}}})
+    dependent = tools.node(name="DependentCube", mesh=len(gltf["meshes"]))
+    gltf["scenes"][0]["nodes"].extend([joint, shadow_node, dependent])
+
+    times = tools.vec_accessor([(0,), (1,), (2,), (3,)], "f", "SCALAR", target=None, minmax=True)
+    translations = tools.vec_accessor([(0, 0, 0), (0, 0.28, 0), (0, -0.175, 0), (0, 0, 0)],
+                                      "3f", "VEC3", target=None)
+    gltf["animations"] = [{"name": "Shadow bob", "samplers": [{"input": times, "output": translations}],
+                           "channels": [{"sampler": 0, "target": {"node": joint, "path": "translation"}}]}]
+
+    package, media = timed_media(gltf, "mesh_linking")
+    correspondence = package.bind_metadata(media, len(vertices), track=0, component_type="UNSIGNED_BYTE",
+                                           update_rate=1, label="Shadow triangle correspondence")
+    pose = package.bind_metadata(media, 1, track=1, component_type="FLOAT", accessor_type="MAT4",
+                                 update_rate=1, label="Shadow joint link pose")
+    tools.add(gltf["meshes"], {"name": "DependentCube", "primitives": [
+        {"attributes": attributes, "material": yellow},
+    ], "extensions": {extension: {"mesh": shadow, "correspondence": correspondence, "pose": pose}}})
+
+
+VARIANTS["mesh_linking"] = build_mesh_linking
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
@@ -447,13 +590,13 @@ def build(pulse_size, variant=None):
         accessors.append(kw)
         return len(accessors) - 1
 
-    def vec_accessor(rows, fmt, type_, target=ARRAY_BUFFER, minmax=False):
+    def vec_accessor(rows, fmt, type_, target=ARRAY_BUFFER, minmax=False, component_type=FLOAT):
         v = static_view(b"".join(struct.pack("<" + fmt, *r) for r in rows), target)
         kw = {}
         if minmax:
             kw = {"min": [min(r[i] for r in rows) for i in range(len(rows[0]))],
                   "max": [max(r[i] for r in rows) for i in range(len(rows[0]))]}
-        return accessor(bufferView=v, componentType=FLOAT, count=len(rows), type=type_, **kw)
+        return accessor(bufferView=v, componentType=component_type, count=len(rows), type=type_, **kw)
 
     def timed_chain(media, name, frame_bytes, frames, accessor_kw, tracks=None, update_rate=None, header_bytes=0):
         """MPEG_media[media] -> circular buffer -> bufferView (one frame) -> timed accessor."""
