@@ -382,3 +382,34 @@ Generate with `python3 make_hello_xr_gltf.py --variant mesh_linking` from `hello
 | Inspect the metadata | The vcor sample supplies 36 face indices in dependent vertex order. The post sample supplies the shadow joint’s identity link pose. |
 
 Repackage with `gltf-mpeg-media package hello_xr_mesh_linking.timeline.json -o hello_xr_mesh_linking.mp4` before regenerating the glTF. The `post` timeline lists `ShadowJoint` by its glTF node index.
+
+## hello_xr_dynamic
+
+### Summary
+
+A mett track adds, moves and removes nodes, and interrupts an active proximity behavior.
+
+Generate with `python3 make_hello_xr_gltf.py --variant dynamic` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_scene_dynamic
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| 0 s | The sync sample matches the file. The red probe and green indicator are apart. |
+| 2 s | The probe moves within range; the indicator turns white. |
+| 4 s | The update removes the still-active behavior. Its interrupt action turns the indicator gray. |
+| 6 s / 8 s | An extra yellow cube appears, then is removed. |
+
+From `hello_xr/`, generate the glTF with the `gltf-mpeg-media` environment, then run `python3 make_hello_xr_dynamic_media.py` with GPAC configured. Playback requires player support for interactivity across scene updates ([rt-xr-gITFast integration](https://github.com/5G-MAG/rt-xr-gITFast/pull/27)).

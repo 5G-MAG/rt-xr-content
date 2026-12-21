@@ -11,6 +11,7 @@
        | (file)          MPEG_lights_texture_based.lights[] {irradianceAccessor: a, ..., specularImages: [x]}
                          (tracks 'tacc'; the scene lists the light)
        | scenes[s]       MPEG_viewport_recommended {translation: a, rotation: a, parameters: a}  (tracks 'tacc')
+    MPEG_media.media[m] <- scenes[s] MPEG_scene_dynamic {media: m, track: t}  (track 'mett', no buffer)
 """
 
 import logging
@@ -449,6 +450,26 @@ class Packager:
         self._use(G.MPEG_VIEWPORT_RECOMMENDED)
         return viewport
 
+    def bind_scene_dynamic(self, media_index, scene=None, track=None):
+        """MPEG_scene_dynamic (5.2.4) on `scene` (index, name, or the default scene): the scene updates of a 'mett'
+        track of `media_index`. The media is processed by the Presentation Engine: no circular buffer or accessor.
+        `track` is the index of the track in the media's track list (Table 10); by default the first metadata track,
+        and it is written only when the media has several tracks. Returns the extension object."""
+        scene_index = self._scene_index(scene)
+        track_index, tracks = self._select_track(media_index, METADATA, track)
+        entries = {t.codecs for t in tracks}
+        if entries != {"mett"}:
+            raise ProbeError(f"media {media_index}: MPEG_scene_dynamic needs a 'mett' track, found {sorted(entries)}")
+        scene_obj = self.gltf["scenes"][scene_index]
+        if G.ext(scene_obj, G.MPEG_SCENE_DYNAMIC) is not None:
+            raise ValueError(f"scene {scene_index} already has MPEG_scene_dynamic")
+        ext = {"media": media_index}
+        if track is not None or len(self.media_info[media_index][0].tracks) > 1:
+            ext["track"] = track_index
+        G.set_ext(scene_obj, G.MPEG_SCENE_DYNAMIC, ext)
+        self._use(G.MPEG_SCENE_DYNAMIC)
+        return ext
+
     def _scene_index(self, scene):
         scenes = self.gltf.get("scenes", [])
         if not scenes:
@@ -493,6 +514,7 @@ def strip(gltf):
     """Remove every MPEG media chain object, keeping fallback textures and other extensions."""
     for scene in gltf.get("scenes", []):
         G.del_ext(scene, G.MPEG_ANIMATION_TIMING)
+        G.del_ext(scene, G.MPEG_SCENE_DYNAMIC)
     G.del_ext(gltf, G.MPEG_LIGHTS_PUNCTUAL)
     G.del_ext(gltf, G.MPEG_LIGHTS_TEXTURE_BASED)
     for scene in gltf.get("scenes", []):

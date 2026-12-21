@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/scene_dynamic.jpg",
+    "name": "scene_dynamic",
+    "path": "scene_dynamic.gltf",
+    "summary": "MPEG_scene_dynamic: a 'mett' track of scene updates (glTF documents and JSON patches, 20 s loop) moves, adds, re-parents, turns and removes cubes, and replaces the whole document once. README.md gives the expected result of each sample."
+}

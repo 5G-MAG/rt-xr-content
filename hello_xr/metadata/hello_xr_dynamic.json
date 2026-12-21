@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "hello_xr_screen_poster.png",
+    "path": "hello_xr_dynamic.gltf",
+    "name": "hello_xr_dynamic",
+    "summary": "A mett track adds, moves and removes nodes, and interrupts an active proximity behavior."
+}

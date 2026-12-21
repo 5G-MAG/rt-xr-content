@@ -136,9 +136,26 @@ Click <a href="viewport_recommended"><b>here</a></b> to access the directory whi
 <tr>
 </table>
 
+### Assets to testing SCENE UPDATES
+
+<table>
+<tr>
+<th>Asset</th>
+<th>Directory</th>
+</tr>
+<tr>
+<td width="300px">
+<img href="scene_dynamic" src="scene_dynamic/metadata/scene_dynamic.jpg"  alt="scene_dynamic"/>
+</td>
+<td>
+Click <a href="scene_dynamic"><b>here</a></b> to access the directory which contains a scene <b>updated over time by a track of glTF documents and JSON patches</b> (MPEG_scene_dynamic)<br>
+</td>
+<tr>
+</table>
+
 ## Media configurations
 
-The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`, `MPEG_lights_punctual`, `MPEG_lights_texture_based`, `MPEG_viewport_recommended`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
+The scenes that use the MPEG media extensions (`MPEG_media`, `MPEG_buffer_circular`, `MPEG_accessor_timed`, `MPEG_texture_video`, `MPEG_audio_spatial`, `MPEG_animation_timing`, `MPEG_lights_punctual`, `MPEG_lights_texture_based`, `MPEG_viewport_recommended`, `MPEG_scene_dynamic`) cover these media configurations. There is one row per `MPEG_media` entry. The six `ar-video-plane` scenes share the same media configuration and differ only in anchoring.
 
 Last checked: 2026-11-03.
 
@@ -177,6 +194,8 @@ Last checked: 2026-11-03.
 | `viewport_recommended/viewport_recommended_ortho` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 3) | yes | MPEG_viewport_recommended: translation, rotation, orthographic parameters | on / on | autoplay |
 | `viewport_recommended/viewport_recommended_pose` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 2, one per track (tracks 0, 1) | yes | MPEG_viewport_recommended: translation, rotation | on / on | autoplay |
 | `viewport_recommended/viewport_recommended_type_mismatch` | 0 `viewport_recommended.mp4` | MP4 | 4 timed metadata (`tacc`) | 3, one per track (tracks 0, 1, 2) | yes | MPEG_viewport_recommended: translation, rotation, perspective parameters | on / on | autoplay |
+| `scene_dynamic` | 0 `scene_dynamic.mp4` | MP4 | timed metadata (`mett`) | none: read by the Presentation Engine | n/a | MPEG_scene_dynamic (scene) | on / on | autoplay |
+| `scene_dynamic/scene_dynamic_interactivity` | 0 `scene_dynamic_interactivity.mp4` | MP4 | timed metadata (`mett`) | none: read by the Presentation Engine | n/a | MPEG_scene_dynamic (scene), with MPEG_scene_interactivity | on / off | autoplay |
 
 Notes:
 - "auto" means the buffer has no `tracks`: the media pipeline picks the media's track of the matching kind.
@@ -213,3 +232,4 @@ If you have any questions, please submit an issue.
 | [hello_xr_lights](hello_xr/hello_xr_lights.gltf) | A timed spot light, a static point light and an equirectangular environment over the stage. |
 | [hello_xr_viewport](hello_xr/hello_xr_viewport.gltf) | Timed camera translation, yaw, field of view and clipping on an eight-second loop. |
 | [hello_xr_mesh_linking](hello_xr/hello_xr_mesh_linking.gltf) | An animated skinned shadow cube and a dependent cube linked by vcor triangle indices and a post link pose. |
+| [hello_xr_dynamic](hello_xr/hello_xr_dynamic.gltf) | A mett track adds, moves and removes nodes, and interrupts an active proximity behavior. |

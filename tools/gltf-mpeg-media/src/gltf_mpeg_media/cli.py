@@ -110,6 +110,8 @@ def package(doc, spec, base_dir, out_dir, opts):
                     rotation=(index, b["rotation"]) if "rotation" in b else None,
                     parameters=(index, b["parameters"]) if "parameters" in b else None,
                     header=b.get("header", True), update_rate=b.get("updateRate"))
+            elif b["type"] == "sceneDynamic":
+                packager.bind_scene_dynamic(index, scene=b.get("scene"), track=b.get("track"))
             elif b["type"] == "metadata":
                 packager.bind_metadata(index, b.get("count"), track=b.get("track"),
                                        component_type=b.get("componentType", "BYTE"),
@@ -117,8 +119,8 @@ def package(doc, spec, base_dir, out_dir, opts):
                                        header=b.get("header", True), update_rate=b.get("updateRate"))
             else:
                 raise click.UsageError(f"unknown binding type '{b['type']}' "
-                                       f"(expected video, audio, animationTiming, lightPunctual, lightTextureBased, "
-                                       f"viewportRecommended or metadata)")
+                                       "(expected video, audio, animationTiming, lightPunctual, lightTextureBased, "
+                                       "viewportRecommended, sceneDynamic or metadata)")
     return doc
 
 

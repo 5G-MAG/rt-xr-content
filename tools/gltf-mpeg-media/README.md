@@ -15,6 +15,7 @@ MPEG_media.media[m]                         uri, mimeType, tracks[{track, codecs
    | (file)          MPEG_lights_punctual   lights[{light, nature, color_accessor: a, ...}]   ('tacc' tracks)
    | (file)          MPEG_lights_texture_based lights[{irradianceAccessor: a, ..., specularImages: [x]}]  ('tacc' tracks)
    | scenes[s]       MPEG_viewport_recommended {translation: a, rotation: a, parameters: a}    ('tacc' tracks)
+MPEG_media.media[m] <- scenes[s] MPEG_scene_dynamic {media: m, track: t}       ('mett' track, no buffer)
 ```
 
 It also packages timed metadata tracks (ISO/IEC 23090-14 clause 7) into MP4: see [Timed metadata](#timed-metadata).
@@ -110,6 +111,7 @@ Binding keys:
 - lightPunctual: `light` (index or name of a `KHR_lights_punctual` light), `nature` (`PHYSICAL`, `VIRTUAL`, `PHYSICAL_VIRTUAL`, `UNSPECIFIED`; default `VIRTUAL`), and the track index of each timed attribute: `color` (FLOAT VEC3), `intensity` and `range` (FLOAT SCALAR). It adds the light to the `lights` array of `MPEG_lights_punctual` (JSON schema A.16), with one timed accessor and circular buffer per attribute. Without any track, the light keeps its KHR values.
 - lightTextureBased: `specularImages` (1 or 6 texture indices or names, e.g. a video texture of an earlier media item), the track index of each timed attribute: `irradiance` (required; 27 floats per sample, 9 RGB coefficients, FLOAT VEC3), `intensity` (FLOAT SCALAR), `rotation` (FLOAT VEC4, a unit quaternion), and `scene` (index or name, default: the default scene), `name`, `nature`, `position`, `projection` (`EQUIRECTANGULAR` or `CUBEMAP`). It adds the light to the `lights` array of `MPEG_lights_texture_based` and lists it in the scene-level extension.
 - viewportRecommended: `scene` (index or name, default: the default scene), `name`, `cameraType` (`perspective` or `orthographic`, written as the extension's `type`), and the track index of each timed attribute: `translation` (FLOAT VEC3), `rotation` (FLOAT VEC4, a unit quaternion), `parameters` (FLOAT VEC4: aspectRatio, yfov, zfar, znear for a perspective camera; xmag, ymag, zfar, znear for an orthographic one). At least one is needed.
+- sceneDynamic: `scene` (index or name, default: the default scene) and `track` (index of a `mett` track in the media, default: the first metadata track). It adds `MPEG_scene_dynamic` (`media`, and `track` when the media has several tracks). No buffer or accessor: the Presentation Engine reads the scene updates.
 - metadata: `count` (required), `track`, `componentType` (default `BYTE`), `accessorType` (default `SCALAR`), `header` (default on), `updateRate`. It creates the timed accessor only, for extensions the tool does not set up yet.
 
 ## Timed metadata
