@@ -419,6 +419,15 @@ def build_ycbcr_nv12(gltf, tools):
 VARIANTS["ycbcr_nv12"] = build_ycbcr_nv12
 
 
+def build_ycbcr_bt601(gltf, tools):
+    build_ycbcr(gltf, tools)
+    gltf["samplers"][0]["extensions"]["MPEG_sampler_YCbCr"].update(ycbcrModel=3, ycbcrRange=0)
+    gltf["extensions"]["MPEG_media"]["media"][1]["alternatives"][0]["uri"] = "hello_xr_screen_bt601.mp4"
+
+
+VARIANTS["ycbcr_bt601"] = build_ycbcr_bt601
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()

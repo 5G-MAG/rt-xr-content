@@ -231,3 +231,31 @@ Generate with `python3 make_hello_xr_gltf.py --variant ycbcr_nv12` from `hello_x
 | Input | Result |
 |---|---|
 | Right A / right B | Play / pause the same screen MP4 through the two-plane decoder output. Its colors should match the three-plane variant. |
+
+## hello_xr_ycbcr_bt601
+
+### Summary
+
+A three-plane 4:2:0 video texture using the BT.601 full-range sampler and a matching H.264 encode.
+
+Generate with `python3 make_hello_xr_gltf.py --variant ycbcr_bt601` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_sampler_YCbCr
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| Right A / right B | Play / pause the full-range screen encode. Compare the black and white levels and colors with the BT.709 scenes. |
+
+Recreate the media with `ffmpeg -i hello_xr_screen.mp4 -vf scale=in_color_matrix=bt709:out_color_matrix=bt601:in_range=tv:out_range=pc -c:v libx264 -profile:v baseline -level:v 3.0 -pix_fmt yuv420p -colorspace smpte170m -color_primaries smpte170m -color_trc smpte170m -color_range pc -movflags +faststart -an hello_xr_screen_bt601.mp4`.
