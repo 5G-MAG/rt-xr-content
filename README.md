@@ -201,10 +201,11 @@ The metadata file has this JSON format:
 ### Validating glTF assets
 
 [tools/validate-gltf.sh](tools/validate-gltf.sh) runs the
-[5G-MAG glTF-Validator](https://github.com/5G-MAG/glTF-Validator/tree/feature/scene-validator), which supports
-the MPEG extensions. Build the validator with a Dart 2.19 SDK (it does not build with Dart 3):
+[5G-MAG glTF-Validator](https://github.com/5G-MAG/glTF-Validator/tree/development). Its `development` branch
+checks the glTF 2.0 rules, not the MPEG extensions: it reports them as unsupported. Build the validator with a
+Dart 2.19 SDK (it does not build with Dart 3):
 ```
-git clone -b feature/scene-validator https://github.com/5G-MAG/glTF-Validator.git
+git clone -b development https://github.com/5G-MAG/glTF-Validator.git
 cd glTF-Validator && dart pub get && dart compile exe bin/gltf_validator.dart -o gltf_validator
 ```
 Put `gltf_validator` on the `PATH`, or set `GLTF_VALIDATOR=/path/to/gltf_validator`. Then:
