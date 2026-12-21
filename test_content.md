@@ -126,3 +126,4 @@ If you have any questions, please submit an issue.
 | [hello_xr_triggers](hello_xr/hello_xr_triggers.gltf) | Scene and node collision, proximity and visibility, with animation and controller manipulation. |
 | [hello_xr_anchors](hello_xr/hello_xr_anchors.gltf) | Floor footprint, unscaled and scaled alignment, optional viewer anchoring, and anchor actions. |
 | [hello_xr_haptics](hello_xr/hello_xr_haptics.gltf) | Haptic actions from controller input and spatial triggers, with a haptic-material cube and autoplay. |
+| [hello_xr_audio](hello_xr/hello_xr_audio.gltf) | Mono AAC stage source with inverse-distance attenuation, a VIEW listener and root-level reverb. |

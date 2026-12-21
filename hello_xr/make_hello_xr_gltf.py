@@ -362,6 +362,36 @@ def build_haptics(gltf, tools):
 VARIANTS["haptics"] = build_haptics
 
 
+def build_audio(gltf, tools):
+    extension = "MPEG_audio_spatial"
+    gltf["extensionsUsed"].append(extension)
+    sample_rate, frame_samples = 48000, 1024
+    media = gltf["extensions"]["MPEG_media"]["media"]
+    tone = tools.add(media, {"name": "Stage tone", "autoplay": False, "loop": True,
+                             "alternatives": [{"mimeType": "audio/mp4", "uri": "hello_xr_tone.mp4",
+                                               "tracks": [{"track": "#track_ID=1", "codecs": "mp4a.40.2"}]}]})
+    samples = tools.timed_chain(tone, "Stage tone (mono PCM)", frame_samples * 4, 2,
+                                {"componentType": FLOAT, "count": frame_samples, "type": "SCALAR"},
+                                tracks=[0], update_rate=sample_rate / frame_samples, header_bytes=32)
+    source = {"id": 0, "type": "Object", "targetSampleRate": sample_rate, "accessors": [samples],
+              "attenuation": "inverseDistance", "attenuationParameters": [6.0, 1.0], "referenceDistance": 0.5,
+              "reverbFeed": [0], "reverbFeedGain": [-3.0]}
+    speaker = tools.cube("StageSpeaker", 0.25, translation=[-0.8, 1.1, -1.5],
+                         extensions={extension: {"sources": [source]}})
+    gltf["nodes"][named_node(gltf, "StageAnchor")]["children"].append(speaker)
+    gltf["nodes"][named_node(gltf, "ViewerAnchor")]["extensions"][extension] = {"listener": {"id": 0}}
+    gltf["extensions"][extension] = {"reverbs": [
+        {"id": 0, "predelay": 0.08, "properties": [{"frequency": 440, "RT60": 0.9, "DSR": 0.5}]},
+    ]}
+    actions = scene_interactivity(gltf)["actions"]
+    for action in actions:
+        if action["type"] == ACTION_MEDIA:
+            action["media"] = tone
+
+
+VARIANTS["audio"] = build_audio
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
@@ -389,18 +419,24 @@ def build(pulse_size, variant=None):
                   "max": [max(r[i] for r in rows) for i in range(len(rows[0]))]}
         return accessor(bufferView=v, componentType=FLOAT, count=len(rows), type=type_, **kw)
 
-    def timed_chain(media, name, frame_bytes, frames, accessor_kw, tracks=None, update_rate=None):
+    def timed_chain(media, name, frame_bytes, frames, accessor_kw, tracks=None, update_rate=None, header_bytes=0):
         """MPEG_media[media] -> circular buffer -> bufferView (one frame) -> timed accessor."""
         circ = {"media": media, "count": frames}
         if tracks is not None:
             circ["tracks"] = tracks
-        buffers.append({"byteLength": frames * frame_bytes,  # max size: `count` frames, no uri
+        buffers.append({"byteLength": frames * (frame_bytes + header_bytes),
                         "extensions": {"MPEG_buffer_circular": circ}})
-        views.append({"buffer": len(buffers) - 1, "byteLength": frame_bytes})
+        view = {"buffer": len(buffers) - 1, "byteLength": frame_bytes}
+        views.append(view)
+        view_index = len(views) - 1
         timed = {"immutable": True}  # no timed accessor information header
         if update_rate is not None:
             timed["suggestedUpdateRate"] = update_rate
-        return accessor(name=name, bufferView=len(views) - 1, extensions={"MPEG_accessor_timed": timed},
+        if header_bytes:
+            view["byteOffset"] = header_bytes
+            views.append({"buffer": view["buffer"], "byteLength": header_bytes})
+            timed["bufferView"] = len(views) - 1
+        return accessor(name=name, bufferView=view_index, extensions={"MPEG_accessor_timed": timed},
                         **accessor_kw)
 
     cpos, cnrm, ccol = cube_mesh_data()

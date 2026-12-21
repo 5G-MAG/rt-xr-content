@@ -149,3 +149,33 @@ Generate with `python3 make_hello_xr_gltf.py --variant haptics` from `hello_xr/`
 | Move the VIEW cube into the fixed camera’s frustum | Request a right-controller pulse. |
 
 Both haptic objects reuse `hello_xr_pulse.hmpg`. These checks exercise the player’s default-pulse path; payload decoding and texture sampling are not needed.
+
+## hello_xr_audio
+
+### Summary
+
+Mono AAC stage source with inverse-distance attenuation, a VIEW listener and root-level reverb.
+
+Generate with `python3 make_hello_xr_gltf.py --variant audio` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_audio_spatial
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| Press right A | The 440 Hz loop plays from the stage cube. |
+| Move toward or away from the speaker | The dry level changes with distance; binaural spatialization needs a spatializer plugin. |
+| Press right B | The tone pauses; the reverb tail decays. |
+
+Recreate the media with `ffmpeg -f lavfi -i sine=frequency=440:sample_rate=48000:duration=2 -af volume=0.4 -c:a aac -b:a 64k -movflags +faststart hello_xr_tone.mp4`.
