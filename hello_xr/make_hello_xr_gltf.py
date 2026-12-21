@@ -229,6 +229,52 @@ def build_viewport(gltf, tools):
 VARIANTS["viewport"] = build_viewport
 
 
+def build_mesh_linking(gltf, tools):
+    extension = "MPEG_mesh_linking"
+    gltf["extensionsUsed"].append(extension)
+    stage_demo(gltf, tools, {"StageLeft": [-0.55, 1.15, -1.6]})
+    joint = tools.node(name="ShadowJoint")
+    skin = tools.add(gltf.setdefault("skins", []), {"joints": [joint], "skeleton": joint})
+
+    vertices, _, _ = cube_mesh_data()
+    cube = gltf["meshes"][0]["primitives"][0]
+    positioned = [(0.35 * x - 0.1, 0.35 * y + 1.25, 0.35 * z - 1.8) for x, y, z in vertices]
+    position = tools.vec_accessor(positioned, "3f", "VEC3", minmax=True)
+    joints = tools.vec_accessor([(0, 0, 0, 0)] * len(vertices), "4B", "VEC4", component_type=UNSIGNED_BYTE)
+    weights = tools.vec_accessor([(1, 0, 0, 0)] * len(vertices), "4f", "VEC4")
+    shadow = tools.add(gltf["meshes"], {"name": "ShadowCube", "primitives": [{
+        **cube, "attributes": {**cube["attributes"], "POSITION": position, "JOINTS_0": joints, "WEIGHTS_0": weights},
+    }]})
+    shadow_node = tools.node(name="SkinnedShadow", mesh=shadow, skin=skin)
+
+    # Keep part of the skinned cube visible beside the dependent cube as it moves.
+    offset = tools.vec_accessor([(x + 0.21, y, z + 0.02) for x, y, z in positioned], "3f", "VEC3", minmax=True)
+    attributes = {"POSITION": offset, "NORMAL": cube["attributes"]["NORMAL"]}
+    yellow = tools.add(gltf["materials"], {"name": "LinkedGold", "pbrMetallicRoughness": {
+        "baseColorFactor": [1, 0.65, 0.1, 1],
+    }, "extensions": {"KHR_materials_unlit": {}}})
+    dependent = tools.node(name="DependentCube", mesh=len(gltf["meshes"]))
+    gltf["scenes"][0]["nodes"].extend([joint, shadow_node, dependent])
+
+    times = tools.vec_accessor([(0,), (1,), (2,), (3,)], "f", "SCALAR", target=None, minmax=True)
+    translations = tools.vec_accessor([(0, 0, 0), (0, 0.28, 0), (0, -0.175, 0), (0, 0, 0)],
+                                      "3f", "VEC3", target=None)
+    gltf["animations"] = [{"name": "Shadow bob", "samplers": [{"input": times, "output": translations}],
+                           "channels": [{"sampler": 0, "target": {"node": joint, "path": "translation"}}]}]
+
+    package, media = timed_media(gltf, "mesh_linking")
+    correspondence = package.bind_metadata(media, len(vertices), track=0, component_type="UNSIGNED_BYTE",
+                                           update_rate=1, label="Shadow triangle correspondence")
+    pose = package.bind_metadata(media, 1, track=1, component_type="FLOAT", accessor_type="MAT4",
+                                 update_rate=1, label="Shadow joint link pose")
+    tools.add(gltf["meshes"], {"name": "DependentCube", "primitives": [
+        {"attributes": attributes, "material": yellow},
+    ], "extensions": {extension: {"mesh": shadow, "correspondence": correspondence, "pose": pose}}})
+
+
+VARIANTS["mesh_linking"] = build_mesh_linking
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
@@ -248,13 +294,13 @@ def build(pulse_size, variant=None):
         accessors.append(kw)
         return len(accessors) - 1
 
-    def vec_accessor(rows, fmt, type_, target=ARRAY_BUFFER, minmax=False):
+    def vec_accessor(rows, fmt, type_, target=ARRAY_BUFFER, minmax=False, component_type=FLOAT):
         v = static_view(b"".join(struct.pack("<" + fmt, *r) for r in rows), target)
         kw = {}
         if minmax:
             kw = {"min": [min(r[i] for r in rows) for i in range(len(rows[0]))],
                   "max": [max(r[i] for r in rows) for i in range(len(rows[0]))]}
-        return accessor(bufferView=v, componentType=FLOAT, count=len(rows), type=type_, **kw)
+        return accessor(bufferView=v, componentType=component_type, count=len(rows), type=type_, **kw)
 
     def timed_chain(media, name, frame_bytes, frames, accessor_kw, tracks=None, update_rate=None):
         """MPEG_media[media] -> circular buffer -> bufferView (one frame) -> timed accessor."""

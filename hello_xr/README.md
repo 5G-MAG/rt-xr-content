@@ -122,3 +122,32 @@ Generate with `python3 make_hello_xr_gltf.py --variant viewport` from `hello_xr/
 | 6–8 s | It returns to the center; the far clip plane cuts out the screen. |
 
 Use the recommended viewport in flat or scene-camera mode on a phone or desktop. The headset camera follows the head pose. Repackage with `gltf-mpeg-media package hello_xr_viewport.timeline.json -o hello_xr_viewport.mp4` before regenerating the glTF.
+
+## hello_xr_mesh_linking
+
+### Summary
+
+An animated skinned shadow cube and a dependent cube linked by vcor triangle indices and a post link pose.
+
+Generate with `python3 make_hello_xr_gltf.py --variant mesh_linking` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_mesh_linking
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| Play the scene’s Shadow bob clip | The colored skinned cube moves up and down. Its gold dependent cube follows, while the stage reference cube stays put. |
+| Inspect the metadata | The vcor sample supplies 36 face indices in dependent vertex order. The post sample supplies the shadow joint’s identity link pose. |
+
+Repackage with `gltf-mpeg-media package hello_xr_mesh_linking.timeline.json -o hello_xr_mesh_linking.mp4` before regenerating the glTF. The `post` timeline lists `ShadowJoint` by its glTF node index.

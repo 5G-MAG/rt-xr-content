@@ -204,3 +204,4 @@ If you have any questions, please submit an issue.
 | [hello_xr_animation_timing](hello_xr/hello_xr_animation_timing.gltf) | Two stage cubes driven by an eight-second loop of glat animation-timing samples. |
 | [hello_xr_lights](hello_xr/hello_xr_lights.gltf) | A timed spot light, a static point light and an equirectangular environment over the stage. |
 | [hello_xr_viewport](hello_xr/hello_xr_viewport.gltf) | Timed camera translation, yaw, field of view and clipping on an eight-second loop. |
+| [hello_xr_mesh_linking](hello_xr/hello_xr_mesh_linking.gltf) | An animated skinned shadow cube and a dependent cube linked by vcor triangle indices and a post link pose. |
