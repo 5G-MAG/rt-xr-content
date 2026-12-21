@@ -136,3 +136,9 @@ Not covered by any scene:
 # Questions or Comments
 
 If you have any questions, please submit an issue.
+
+### Hello XR extension variants
+
+| Scene | Demonstrates |
+|---|---|
+| [hello_xr_dynamic](hello_xr/hello_xr_dynamic.gltf) | A mett track adds, moves and removes nodes, and interrupts an active proximity behavior. |

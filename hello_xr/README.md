@@ -28,3 +28,34 @@ python3 make_hello_xr_gltf.py hello_xr.gltf
 - MPEG_haptic
 - MPEG_texture_video
 - KHR_materials_unlit
+
+## hello_xr_dynamic
+
+### Summary
+
+A mett track adds, moves and removes nodes, and interrupts an active proximity behavior.
+
+Generate with `python3 make_hello_xr_gltf.py --variant dynamic` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_scene_dynamic
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| 0 s | The sync sample matches the file. The red probe and green indicator are apart. |
+| 2 s | The probe moves within range; the indicator turns white. |
+| 4 s | The update removes the still-active behavior. Its interrupt action turns the indicator gray. |
+| 6 s / 8 s | An extra yellow cube appears, then is removed. |
+
+From `hello_xr/`, generate the glTF with the `gltf-mpeg-media` environment, then run `python3 make_hello_xr_dynamic_media.py` with GPAC configured. Playback requires player support for interactivity across scene updates ([rt-xr-gITFast integration](https://github.com/5G-MAG/rt-xr-gITFast/pull/27)).

@@ -132,6 +132,52 @@ def quad_mesh_data(w, h):
     return pos, uv, idx
 
 
+def build_dynamic(gltf, tools):
+    from gltf_mpeg_media.chain import Packager
+    from gltf_mpeg_media.model import METADATA, MediaInfo, TrackInfo
+
+    scene = gltf["scenes"][0]
+    cube = gltf["meshes"][0]["primitives"][0]
+    attributes = {key: value for key, value in cube["attributes"].items() if key != "COLOR_0"}
+    meshes = gltf["meshes"]
+    materials = {}
+    for name, color in (("Probe", [1, 0.1, 0.1, 1]), ("Indicator", [0.1, 0.8, 0.25, 1]),
+                        ("Active", [1, 1, 1, 1]), ("Interrupted", [0.55, 0.55, 0.55, 1]),
+                        ("Added", [1, 0.75, 0.1, 1])):
+        materials[name] = tools.add(gltf["materials"], {"name": name, "pbrMetallicRoughness": {
+            "baseColorFactor": color,
+        }, "extensions": {"KHR_materials_unlit": {}}})
+    for name, position in (("Probe", [-0.62, 1.25, -1.6]), ("Indicator", [0.28, 1.25, -1.6])):
+        mesh = tools.add(meshes, {"name": name, "primitives": [
+            {"attributes": attributes, "material": materials[name]},
+        ]})
+        scene["nodes"].append(tools.node(name=name, mesh=mesh, scale=[0.2] * 3, translation=position))
+    tools.add(meshes, {"name": "Added", "primitives": [{"attributes": attributes, "material": materials["Added"]}]})
+    camera = tools.add(gltf.setdefault("cameras", []), {
+        "type": "perspective", "perspective": {"yfov": 0.8, "znear": 0.05, "zfar": 30},
+    })
+    scene["nodes"].append(tools.node(name="DynamicCamera", camera=camera, translation=[0, 1.25, 1.3]))
+
+    probe, indicator = (next(i for i, node in enumerate(gltf["nodes"]) if node.get("name") == name)
+                        for name in ("Probe", "Indicator"))
+    interactivity = scene["extensions"]["MPEG_scene_interactivity"]
+    trigger = tools.add(interactivity["triggers"], {"type": 1, "nodes": [indicator], "referenceNode": probe,
+                                                   "distanceUpperLimit": 0.3})
+    active = tools.add(interactivity["actions"], {"type": 6, "nodes": [indicator], "material": materials["Active"]})
+    interrupt = tools.add(interactivity["actions"], {"type": 6, "nodes": [indicator],
+                                                    "material": materials["Interrupted"]})
+    tools.behavior(trigger, [active], 2, interruptAction=interrupt)
+
+    package = Packager(gltf)
+    info = MediaInfo(uri="hello_xr_dynamic.mp4", mime_type="application/mp4",
+                     tracks=[TrackInfo(METADATA, "1", "#track_ID=1", "mett")])
+    media = package.add_media([info], name="Stage scene updates", autoplay=True)
+    package.bind_scene_dynamic(media)
+
+
+VARIANTS["dynamic"] = build_dynamic
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
