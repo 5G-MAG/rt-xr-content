@@ -205,3 +205,29 @@ Generate with `python3 make_hello_xr_gltf.py --variant ycbcr` from `hello_xr/`.
 | Input | Result |
 |---|---|
 | Right A / right B | Play / pause the shared screen MP4 through the three-plane decoder output. |
+
+## hello_xr_ycbcr_nv12
+
+### Summary
+
+A two-plane NV12 video texture using the BT.709 narrow-range sampler.
+
+Generate with `python3 make_hello_xr_gltf.py --variant ycbcr_nv12` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_sampler_YCbCr
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| Right A / right B | Play / pause the same screen MP4 through the two-plane decoder output. Its colors should match the three-plane variant. |

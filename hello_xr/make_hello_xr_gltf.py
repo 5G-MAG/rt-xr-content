@@ -410,6 +410,15 @@ def build_ycbcr(gltf, _tools):
 VARIANTS["ycbcr"] = build_ycbcr
 
 
+def build_ycbcr_nv12(gltf, tools):
+    build_ycbcr(gltf, tools)
+    texture = gltf["textures"][0]["extensions"]["MPEG_texture_video"]
+    texture["format"] = "VK_FORMAT_G8_B8R8_2PLANE_420_UNORM_KHR"
+
+
+VARIANTS["ycbcr_nv12"] = build_ycbcr_nv12
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()

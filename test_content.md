@@ -128,3 +128,4 @@ If you have any questions, please submit an issue.
 | [hello_xr_haptics](hello_xr/hello_xr_haptics.gltf) | Haptic actions from controller input and spatial triggers, with a haptic-material cube and autoplay. |
 | [hello_xr_audio](hello_xr/hello_xr_audio.gltf) | Mono AAC stage source with inverse-distance attenuation, a VIEW listener and root-level reverb. |
 | [hello_xr_ycbcr](hello_xr/hello_xr_ycbcr.gltf) | A three-plane 4:2:0 video texture using the BT.709 narrow-range sampler. |
+| [hello_xr_ycbcr_nv12](hello_xr/hello_xr_ycbcr_nv12.gltf) | A two-plane NV12 video texture using the BT.709 narrow-range sampler. |
