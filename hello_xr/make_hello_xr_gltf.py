@@ -203,6 +203,83 @@ def build_inputs(gltf, tools):
 VARIANTS["inputs"] = build_inputs
 
 
+def perspective_camera(gltf, tools, name, **properties):
+    camera = tools.add(gltf.setdefault("cameras", []), {
+        "type": "perspective", "perspective": {"yfov": 0.8, "znear": 0.05, "zfar": 30},
+    })
+    return tools.node(name=name, camera=camera, **properties)
+
+
+def spin_clip(gltf, tools, targets):
+    times = tools.vec_accessor([(0,), (0.5,), (1,)], "f", "SCALAR", target=None, minmax=True)
+    rotations = tools.vec_accessor([quat_y(angle) for angle in (0, math.pi, 2 * math.pi)],
+                                   "4f", "VEC4", target=None)
+    return tools.add(gltf.setdefault("animations", []), {
+        "name": "Spin",
+        "samplers": [{"input": times, "output": rotations}],
+        "channels": [{"sampler": 0, "target": {"node": target, "path": "rotation"}} for target in targets],
+    })
+
+
+def build_triggers(gltf, tools):
+    interactivity = scene_interactivity(gltf)
+    triggers, actions = interactivity["triggers"], interactivity["actions"]
+    stage = gltf["nodes"][named_node(gltf, "StageAnchor")]["children"]
+    left = named_node(gltf, "LeftHandCube")
+    right = named_node(gltf, "RightHandCube")
+    view = named_node(gltf, "ViewFront")
+    target = tools.cube("CollisionTarget", 0.25, translation=[-0.4, 1.2, -0.5])
+    spin = tools.cube("ProximitySpinner", 0.25, translation=[0.4, 1.2, -0.5])
+    movable = tools.cube("ManipulationTarget", 0.2, translation=[0, 1.25, -0.75])
+    marker = tools.cube("VisibleMarker", 0.15, translation=[0, 1.55, -0.75])
+    stage.extend([target, spin, movable, marker])
+    camera = perspective_camera(gltf, tools, "VisibilityCamera", translation=[0, 1.6, 0.4])
+    gltf["scenes"][0]["nodes"].append(camera)
+
+    volume_matrix = scale_matrix(1)
+    volume_matrix[12:15] = [-0.4, 1.2, -0.5]
+    volume = {"type": 0, "width": 0.27, "height": 0.27, "length": 0.27, "centroid": [0, 0, 0],
+              "transformationMatrix": volume_matrix}
+    collision = tools.add(triggers, {"type": 0, "nodes": [left], "primitives": [volume]})
+    pair = tools.add(triggers, {"type": 0, "nodes": [right, target]})
+    proximity = tools.add(triggers, {"type": 1, "nodes": [spin], "referenceNode": right,
+                                    "distanceUpperLimit": 0.35})
+    visibility = tools.add(triggers, {"type": 3, "nodes": [view], "cameraNode": camera})
+    grab = tools.add(triggers, xr_input("right", "trigger/click", nodes=[movable]))
+    stop = tools.add(triggers, xr_input("left", "x/click", nodes=[movable]))
+
+    gltf["extensionsUsed"].append("MPEG_node_interactivity")
+    for node_index in (left, right, target):
+        gltf["nodes"][node_index]["extensions"] = {"MPEG_node_interactivity": {"triggers": [
+            {"type": 0, "collider": 0, "isStatic": node_index == target, "usePhysics": False},
+        ]}}
+    gltf["nodes"][spin]["extensions"] = {"MPEG_node_interactivity": {"triggers": [
+        {"type": 1, "upperDistanceWeight": 1.2, "lowerDistanceWeight": 1},
+    ]}}
+    gltf["nodes"][view]["extensions"] = {"MPEG_node_interactivity": {"triggers": [
+        {"type": 3, "allowsPartialOcclusion": True, "mesh": 0},
+    ]}}
+
+    amber = solid_material(gltf, tools, "CollisionAmber", (1, 0.6, 0.08))
+    tools.behavior(collision, [set_material(tools, actions, target, amber)], 1)
+    tools.behavior(collision, [set_material(tools, actions, target, 0)], 4)
+    tools.behavior(pair, [set_material(tools, actions, right, amber)], 1)
+    tools.behavior(pair, [set_material(tools, actions, right, 0)], 4)
+    animation = spin_clip(gltf, tools, [spin])
+    tools.behavior(proximity, [tools.add(actions, {"type": 3, "animation": animation, "animationControl": 0})], 1)
+    for control, status in ((1, 0), (5, 1)):
+        activate = tools.add(actions, {"type": 0, "activationStatus": status, "nodes": [marker]})
+        tools.behavior(visibility, [activate], control)
+    block = tools.add(actions, {"type": 2, "nodes": [movable]})
+    manipulate = tools.add(actions, {"type": 5, "nodes": [movable], "manipulateActionType": 0,
+                                     "userInputDescription": "/user/hand/right/input/aim/pose"})
+    tools.behavior(grab, [manipulate], 2, interruptAction=block)
+    tools.behavior(stop, [block], 1, priority=1)
+
+
+VARIANTS["triggers"] = build_triggers
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
@@ -212,7 +289,9 @@ def build(pulse_size, variant=None):
     def static_view(data, target):
         while len(blob) % 4:
             blob.append(0)
-        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)})
+        if target is not None:
+            views[-1]["target"] = target
         blob.extend(data)
         return len(views) - 1
 

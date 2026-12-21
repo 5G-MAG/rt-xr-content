@@ -58,3 +58,34 @@ Generate with `python3 make_hello_xr_gltf.py --variant inputs` from `hello_xr/`.
 | Left menu, X or Y | The corresponding cube turns green on press and gray on release. Menu has a 0.3 s delay. |
 | One squeeze, without right trigger | The combination cube turns green. |
 | Both squeezes | The combination cube turns blue, taking priority over green. |
+
+## hello_xr_triggers
+
+### Summary
+
+Scene and node collision, proximity and visibility, with animation and controller manipulation.
+
+Generate with `python3 make_hello_xr_gltf.py --variant triggers` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_node_interactivity
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| Bring the left grip into the world volume at the left stage target’s default position | The stage target changes material. The volume stays in world space if the floor anchor is moved. |
+| Touch the left stage target with the right grip | The right grip cube changes material. |
+| Bring the right grip near the stage cube on the right | The cube plays a spin clip. |
+| Move the VIEW cube into or out of the fixed scene camera’s frustum | The marker is enabled or disabled. |
+| Hold the right trigger | The center cube follows the controller pose; left X issues BLOCK. |
+| Scene update interrupts manipulation | The BLOCK interrupt is declared here; the dynamic variant demonstrates it. |
