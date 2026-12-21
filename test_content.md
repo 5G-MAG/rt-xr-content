@@ -202,3 +202,4 @@ If you have any questions, please submit an issue.
 | Scene | Demonstrates |
 |---|---|
 | [hello_xr_animation_timing](hello_xr/hello_xr_animation_timing.gltf) | Two stage cubes driven by an eight-second loop of glat animation-timing samples. |
+| [hello_xr_lights](hello_xr/hello_xr_lights.gltf) | A timed spot light, a static point light and an equirectangular environment over the stage. |

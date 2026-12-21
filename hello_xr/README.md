@@ -59,3 +59,36 @@ Generate with `python3 make_hello_xr_gltf.py --variant animation_timing` from `h
 | 6–8 s | Both reset to the initial pose. |
 
 Repackage with `gltf-mpeg-media package hello_xr_animation_timing.timeline.json -o hello_xr_animation_timing.mp4` before regenerating the glTF. Use the `gltf-mpeg-media` environment for the generator.
+
+## hello_xr_lights
+
+### Summary
+
+A timed spot light, a static point light and an equirectangular environment over the stage.
+
+Generate with `python3 make_hello_xr_gltf.py --variant lights` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- KHR_lights_punctual
+- MPEG_lights_punctual
+- MPEG_lights_texture_based
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| 0–8 s, repeating | The spot cycles through warm, blue, green and warm-white colors and changes brightness and reach every two seconds. The point light stays constant. |
+| Watch the sky and the metallic cube | Environment intensity and yaw change together every two seconds. |
+
+Repackage with `gltf-mpeg-media package hello_xr_lights.timeline.json -o hello_xr_lights.mp4` before regenerating the glTF. The equirectangular image `hello_xr_sky.png` is a copy of `lights_texture_based_still.png`; its axis markers are described in the `lights_texture_based` README. The irradiance accessor is constant.
+
+The development player reads one timed punctual light per scene. Timed lighting needs the [timed metadata player fix](https://github.com/5G-MAG/rt-xr-gITFast/pull/24) and [timed accessor carriage in MAF](https://github.com/5G-MAG/rt-xr-maf-native/pull/40).

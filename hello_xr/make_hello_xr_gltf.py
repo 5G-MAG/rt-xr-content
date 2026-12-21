@@ -176,6 +176,46 @@ def build_animation_timing(gltf, tools):
 VARIANTS["animation_timing"] = build_animation_timing
 
 
+def build_lights(gltf, tools):
+    positions = {"StageLeft": [-0.38, 1.15, -1.6], "Stage": [0, 1.15, -1.6],
+                 "StageRight": [0.38, 1.15, -1.6]}
+    nodes, stage = stage_demo(gltf, tools, positions)
+    cube = gltf["meshes"][0]["primitives"][0]
+    attributes = {key: value for key, value in cube["attributes"].items() if key != "COLOR_0"}
+    for name, metallic, roughness in (("StageLeft", 0, 0.8), ("Stage", 0, 0.45), ("StageRight", 1, 0.14)):
+        material = tools.add(gltf["materials"], {"name": name, "pbrMetallicRoughness": {
+            "baseColorFactor": [0.8, 0.8, 0.8, 1], "metallicFactor": metallic, "roughnessFactor": roughness,
+        }})
+        gltf["nodes"][nodes[name]]["mesh"] = tools.add(gltf["meshes"], {
+            "primitives": [{"attributes": attributes, "material": material}],
+        })
+
+    khr = "KHR_lights_punctual"
+    gltf["extensionsUsed"].append(khr)
+    gltf["extensions"][khr] = {"lights": [
+        {"name": "Stage point", "type": "point", "intensity": 6, "range": 4},
+        {"name": "Stage spot", "type": "spot", "intensity": 8, "range": 4,
+         "spot": {"innerConeAngle": 0.2, "outerConeAngle": 0.6}},
+    ]}
+    stage.append(tools.node(name="StagePoint", translation=[-0.45, 1.4, -0.75],
+                            extensions={khr: {"light": 0}}))
+    stage.append(tools.node(name="StageSpot", translation=[0.35, 1.2, -0.65],
+                            extensions={khr: {"light": 1}}))
+
+    sky = tools.add(gltf["images"], {"uri": "hello_xr_sky.png", "mimeType": "image/png"})
+    texture = tools.add(gltf["textures"], {"name": "Stage environment", "source": sky})
+    package, media = timed_media(gltf, "lights")
+    punctual = package.bind_light_punctual(1, color=(media, 0), intensity=(media, 1),
+                                          range_=(media, 2), update_rate=1)
+    # The development player reads the single flat punctual-light entry.
+    gltf["extensions"]["MPEG_lights_punctual"] = punctual
+    package.bind_light_texture_based([texture], (media, 5), intensity=(media, 3), rotation=(media, 4),
+                                     projection="EQUIRECTANGULAR", update_rate=1)
+
+
+VARIANTS["lights"] = build_lights
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
