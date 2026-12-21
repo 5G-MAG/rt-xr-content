@@ -280,6 +280,33 @@ def build_triggers(gltf, tools):
 VARIANTS["triggers"] = build_triggers
 
 
+def build_anchors(gltf, tools):
+    extension = gltf["extensions"]["MPEG_anchor"]
+    trackables, anchors = extension["trackables"], extension["anchors"]
+    interactivity = scene_interactivity(gltf)
+    play = tools.add(interactivity["actions"], {"type": ACTION_MEDIA, "media": 1, "mediaControl": MEDIA_PLAY})
+    anchors[0].update(minimumRequiredSpace=[1.0, 0.1, 0.8], aligned=1, actions=[play])
+    anchors[1]["requiresAnchoring"] = False
+    for side, index in (("left", 2), ("right", 3)):
+        trackables[index]["path"] = f"/user/hand/{side}/input/aim/pose"
+
+    scene_nodes = gltf["scenes"][0]["nodes"]
+    scaled_trackable = tools.add(trackables, {"type": TRACKABLE_FLOOR})
+    scaled_anchor = tools.add(anchors, {"trackable": scaled_trackable, "requiresAnchoring": True, "aligned": 2})
+    children = [tools.cube("ScaledFloorLeft", 0.25, translation=[-0.4, 0.15, -0.5]),
+                tools.cube("ScaledFloorRight", 0.25, translation=[0.4, 0.15, -0.5])]
+    scene_nodes.append(tools.node(name="ScaledFloor", children=children,
+                                  extensions={"MPEG_anchor": {"anchor": scaled_anchor}}))
+
+    plane = tools.add(trackables, {"type": 3, "geometricConstraint": 0})
+    plane_anchor = tools.add(anchors, {"trackable": plane, "requiresAnchoring": True})
+    scene_nodes.append(tools.cube("HorizontalPlane", 0.18, translation=[0.0, 0.12, -0.3],
+                                  extensions={"MPEG_anchor": {"anchor": plane_anchor}}))
+
+
+VARIANTS["anchors"] = build_anchors
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()

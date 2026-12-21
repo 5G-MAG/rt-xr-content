@@ -89,3 +89,31 @@ Generate with `python3 make_hello_xr_gltf.py --variant triggers` from `hello_xr/
 | Move the VIEW cube into or out of the fixed scene camera’s frustum | The marker is enabled or disabled. |
 | Hold the right trigger | The center cube follows the controller pose; left X issues BLOCK. |
 | Scene update interrupts manipulation | The BLOCK interrupt is declared here; the dynamic variant demonstrates it. |
+
+## hello_xr_anchors
+
+### Summary
+
+Floor footprint, unscaled and scaled alignment, optional viewer anchoring, and anchor actions.
+
+Generate with `python3 make_hello_xr_gltf.py --variant anchors` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| Place or resize the floor | The unscaled anchor needs a 1.0 × 0.8 m footprint and keeps its scale; the second floor anchor follows changes in available size. |
+| Track the stage for the first time | The screen starts playing. |
+| Move your head or controllers | The VIEW cube does not require tracking to be visible. The aim paths resolve to grip poses in this player; palm paths also resolve to grips. |
+| Track a horizontal plane | The small Plane cube appears. On Quest this resolves to the floor. |
