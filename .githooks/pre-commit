@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Enable with: git config core.hooksPath .githooks   (skip once with: git commit --no-verify)
+exec "$(git rev-parse --show-toplevel)/tools/validate-gltf.sh" --staged

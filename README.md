@@ -166,7 +166,7 @@ the Contributor License Agreement required before code can be merged, are descri
 
 Open pull requests against the `development` branch. Every contributed model must meet these rules:
 
-- It passes the glTF-Validator.
+- It passes the glTF-Validator (see [Validating glTF assets](#validating-gltf-assets)).
 - It provides its own metadata and a screenshot.
 - Its metadata includes correct and complete legal information (ownership, copyright and licence).
 - Its directory has a README. The `gen-readme` command of [rtxrcontent.py](rtxrcontent.py) (set-up in
@@ -197,6 +197,41 @@ The metadata file has this JSON format:
 - **version**: every metadata file in the repository sets it (2; 1 in `studio_apartment`). `rtxrcontent.py` does not read it, and `gen-metadata` writes it only if the template file passed to it contains it.
 - **path**: relative to the glTF file.
 - **tags**: curated. The tags in use are "testing" and "demo".
+
+### Validating glTF assets
+
+[tools/validate-gltf.sh](tools/validate-gltf.sh) runs the
+[5G-MAG glTF-Validator](https://github.com/5G-MAG/glTF-Validator/tree/feature/scene-validator), which supports
+the MPEG extensions. Build the validator with a Dart 2.19 SDK (it does not build with Dart 3):
+```
+git clone -b feature/scene-validator https://github.com/5G-MAG/glTF-Validator.git
+cd glTF-Validator && dart pub get && dart compile exe bin/gltf_validator.dart -o gltf_validator
+```
+Put `gltf_validator` on the `PATH`, or set `GLTF_VALIDATOR=/path/to/gltf_validator`. Then:
+```
+tools/validate-gltf.sh                  # all tracked .gltf and .glb files
+tools/validate-gltf.sh furnitures TV    # files, or the .gltf and .glb files under directories
+tools/validate-gltf.sh --staged         # staged .gltf and .glb files
+tools/validate-gltf.sh -a awards        # print warnings, infos and hints too
+```
+The script prints the errors, and exits with 1 if an asset has errors (warnings do not fail it), or
+with 2 if the validator is not found. It writes no `.report.json` files.
+
+To validate the staged assets before each commit, enable the hook in [.githooks](.githooks):
+```
+git config core.hooksPath .githooks
+```
+`git commit --no-verify` skips it once.
+
+The [glTF validation](.github/workflows/validate-gltf.yml) workflow runs the script on GitHub Actions. For
+now it is started by hand (Actions > glTF validation > Run workflow); it does not run on pull requests.
+
+Limitations:
+- `--staged` validates the files of the working tree, not their staged content.
+- `--staged` only selects `.gltf` and `.glb` files: a change to a `.bin` file or a texture alone does not
+  trigger a validation.
+- The workflow pulls the `.bin`, `.glb`, `.png` and `.jpg` LFS files, not the videos and `.blend` files: the
+  validator does not read the media referenced by `MPEG_media`.
 
 ## License
 
