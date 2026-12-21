@@ -117,3 +117,35 @@ Generate with `python3 make_hello_xr_gltf.py --variant anchors` from `hello_xr/`
 | Track the stage for the first time | The screen starts playing. |
 | Move your head or controllers | The VIEW cube does not require tracking to be visible. The aim paths resolve to grip poses in this player; palm paths also resolve to grips. |
 | Track a horizontal plane | The small Plane cube appears. On Quest this resolves to the floor. |
+
+## hello_xr_haptics
+
+### Summary
+
+Haptic actions from controller input and spatial triggers, with a haptic-material cube and autoplay.
+
+Generate with `python3 make_hello_xr_gltf.py --variant haptics` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_haptic_material
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| Load the scene | The autoplay haptic media requests a default pulse. |
+| Left X / left Y | Start a looping left-controller pulse / stop the pulse with washout. |
+| Touch the left stage cube with the left grip | Request a default pulse using the cube’s haptic-material binding. |
+| Bring the right grip near the right stage cube | Request a right-controller pulse via the second haptic object. |
+| Move the VIEW cube into the fixed camera’s frustum | Request a right-controller pulse. |
+
+Both haptic objects reuse `hello_xr_pulse.hmpg`. These checks exercise the player’s default-pulse path; payload decoding and texture sampling are not needed.

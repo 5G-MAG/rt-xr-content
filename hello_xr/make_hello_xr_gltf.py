@@ -307,6 +307,61 @@ def build_anchors(gltf, tools):
 VARIANTS["anchors"] = build_anchors
 
 
+def build_haptics(gltf, tools):
+    extensions = gltf["extensions"]
+    media = extensions["MPEG_media"]["media"]
+    autoplay = tools.add(media, {"name": "Autoplay pulse", "autoplay": True, "loop": False,
+                                "alternatives": [{"mimeType": PULSE_MIME, "uri": PULSE_FILE}]})
+    objects = extensions["MPEG_haptic"]["hapticObjects"]
+    size = gltf["accessors"][objects[0]["accessors"][0]]["count"]
+    accessor = tools.timed_chain(autoplay, "Autoplay pulse", size, 2,
+                                 {"componentType": UNSIGNED_BYTE, "count": size, "type": "SCALAR"})
+    second = tools.add(objects, {"accessors": [accessor]})
+    left = named_node(gltf, "LeftHandCube")
+    right = named_node(gltf, "RightHandCube")
+    view = named_node(gltf, "ViewFront")
+    touch = tools.cube("HapticMaterialCube", 0.25, translation=[-0.3, 1.15, -0.5])
+    near = tools.cube("HapticProximityCube", 0.25, translation=[0.3, 1.15, -0.5])
+    stage = gltf["nodes"][named_node(gltf, "StageAnchor")]
+    stage["children"].extend([touch, near])
+    camera = perspective_camera(gltf, tools, "HapticVisibilityCamera", translation=[0, 1.6, 0.4])
+    gltf["scenes"][0]["nodes"].append(camera)
+
+    gltf["extensionsUsed"].append("MPEG_haptic_material")
+    extensions["MPEG_haptic_material"] = {"materials": [{"name": "DefaultPulse"}]}
+    gltf["nodes"][touch]["mesh"] = tools.add(gltf["meshes"], {
+        **gltf["meshes"][0], "name": "HapticCube",
+        "extensions": {"MPEG_haptic_material": {"hapticMaterialIndex": 0}},
+    })
+
+    interactivity = scene_interactivity(gltf)
+    triggers, actions = interactivity["triggers"], interactivity["actions"]
+
+    def pulse(trigger, target, hand, *, control=HAPTIC_PLAY, loop=False, washout=False,
+              haptic_object=0, material=False):
+        source = [] if material else [{"mediaIndex": 0, "perceptionIndices": [0],
+                                       "hapticControl": control, "loop": loop}]
+        node = {"node": target, "actionLocation": hand, "hapticActionMedias": source}
+        if material:
+            node["materialHapticModality"] = [4]
+        else:
+            node["hapticObject"] = haptic_object
+        if washout:
+            node["washout"] = True
+        action = tools.add(actions, {"type": ACTION_HAPTIC, "hapticActionNodes": [node]})
+        tools.behavior(tools.add(triggers, trigger), [action], 1)
+
+    pulse(xr_input("left", "x/click"), left, BODY_HAND_LEFT, loop=True)
+    pulse(xr_input("left", "y/click"), left, BODY_HAND_LEFT, control=3, washout=True)
+    pulse({"type": 0, "nodes": [left, touch]}, touch, BODY_HAND_LEFT, material=True)
+    pulse({"type": 1, "nodes": [near], "referenceNode": right, "distanceUpperLimit": 0.3},
+          near, BODY_HAND_RIGHT, haptic_object=second)
+    pulse({"type": 3, "nodes": [view], "cameraNode": camera}, view, BODY_HAND_RIGHT)
+
+
+VARIANTS["haptics"] = build_haptics
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
