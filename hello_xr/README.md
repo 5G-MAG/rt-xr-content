@@ -92,3 +92,33 @@ Generate with `python3 make_hello_xr_gltf.py --variant lights` from `hello_xr/`.
 Repackage with `gltf-mpeg-media package hello_xr_lights.timeline.json -o hello_xr_lights.mp4` before regenerating the glTF. The equirectangular image `hello_xr_sky.png` is a copy of `lights_texture_based_still.png`; its axis markers are described in the `lights_texture_based` README. The irradiance accessor is constant.
 
 The development player reads one timed punctual light per scene. Timed lighting needs the [timed metadata player fix](https://github.com/5G-MAG/rt-xr-gITFast/pull/24) and [timed accessor carriage in MAF](https://github.com/5G-MAG/rt-xr-maf-native/pull/40).
+
+## hello_xr_viewport
+
+### Summary
+
+Timed camera translation, yaw, field of view and clipping on an eight-second loop.
+
+Generate with `python3 make_hello_xr_gltf.py --variant viewport` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_viewport_recommended
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| 0–2 s | The camera frames the stage from the center. |
+| 2–6 s | It moves left, then right, and zooms toward the stage. |
+| 6–8 s | It returns to the center; the far clip plane cuts out the screen. |
+
+Use the recommended viewport in flat or scene-camera mode on a phone or desktop. The headset camera follows the head pose. Repackage with `gltf-mpeg-media package hello_xr_viewport.timeline.json -o hello_xr_viewport.mp4` before regenerating the glTF.

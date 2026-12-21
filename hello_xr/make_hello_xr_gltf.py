@@ -216,6 +216,19 @@ def build_lights(gltf, tools):
 VARIANTS["lights"] = build_lights
 
 
+def build_viewport(gltf, tools):
+    stage_demo(gltf, tools, {"StageLeft": [-0.38, 1.15, -1.6], "Stage": [0, 1.15, -1.6],
+                             "StageRight": [0.38, 1.15, -1.6]})
+    package, media = timed_media(gltf, "viewport")
+    viewport = package.bind_viewport_recommended(name="Stage inspection", type_="perspective",
+                                                  translation=(media, 0), rotation=(media, 1),
+                                                  parameters=(media, 2), update_rate=1)
+    gltf["scenes"][0]["extensions"]["MPEG_viewport_recommended"] = {"viewports": [viewport]}
+
+
+VARIANTS["viewport"] = build_viewport
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
