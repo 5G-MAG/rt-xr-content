@@ -179,3 +179,29 @@ Generate with `python3 make_hello_xr_gltf.py --variant audio` from `hello_xr/`.
 | Press right B | The tone pauses; the reverb tail decays. |
 
 Recreate the media with `ffmpeg -f lavfi -i sine=frequency=440:sample_rate=48000:duration=2 -af volume=0.4 -c:a aac -b:a 64k -movflags +faststart hello_xr_tone.mp4`.
+
+## hello_xr_ycbcr
+
+### Summary
+
+A three-plane 4:2:0 video texture using the BT.709 narrow-range sampler.
+
+Generate with `python3 make_hello_xr_gltf.py --variant ycbcr` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+- MPEG_sampler_YCbCr
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| Right A / right B | Play / pause the shared screen MP4 through the three-plane decoder output. |

@@ -392,6 +392,24 @@ def build_audio(gltf, tools):
 VARIANTS["audio"] = build_audio
 
 
+def build_ycbcr(gltf, _tools):
+    extension = "MPEG_sampler_YCbCr"
+    gltf["extensionsUsed"].append(extension)
+    gltf["samplers"][0]["extensions"] = {extension: {"ycbcrModel": 2, "ycbcrRange": 1}}
+    texture = gltf["textures"][0]["extensions"]["MPEG_texture_video"]
+    texture["format"] = "VK_FORMAT_G8_B8_R8_3PLANE_420_UNORM"
+    count = VIDEO_W * VIDEO_H * 3 // 2
+    accessor = gltf["accessors"][texture["accessor"]]
+    accessor.update(name="hello_xr screen video (decoded YCbCr 4:2:0)", count=count, type="SCALAR")
+    accessor.pop("normalized")
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    view["byteLength"] = count
+    gltf["buffers"][view["buffer"]]["byteLength"] = 3 * count
+
+
+VARIANTS["ycbcr"] = build_ycbcr
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
