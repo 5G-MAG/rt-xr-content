@@ -28,3 +28,33 @@ python3 make_hello_xr_gltf.py hello_xr.gltf
 - MPEG_haptic
 - MPEG_texture_video
 - KHR_materials_unlit
+
+## hello_xr_inputs
+
+### Summary
+
+Controller inputs, six activation modes, Boolean trigger combinations, priority, and delay.
+
+Generate with `python3 make_hello_xr_gltf.py --variant inputs` from `hello_xr/`.
+
+### Extensions used
+
+- MPEG_anchor
+- MPEG_scene_interactivity
+- MPEG_media
+- MPEG_buffer_circular
+- MPEG_accessor_timed
+- MPEG_haptic
+- MPEG_texture_video
+- KHR_materials_unlit
+
+### Expected behavior
+
+| Input | Result |
+|---|---|
+| Right trigger value | The first press turns its cube green; release turns it gray. |
+| Right trigger touch | The first release turns its cube gray; subsequent touches turn it green. |
+| Right stick X/Y, click or touch | The corresponding cube changes color while active. |
+| Left menu, X or Y | The corresponding cube turns green on press and gray on release. Menu has a 0.3 s delay. |
+| One squeeze, without right trigger | The combination cube turns green. |
+| Both squeezes | The combination cube turns blue, taking priority over green. |

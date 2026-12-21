@@ -117,3 +117,9 @@ Not covered by any scene:
 # Questions or Comments
 
 If you have any questions, please submit an issue.
+
+### Hello XR extension variants
+
+| Scene | Demonstrates |
+|---|---|
+| [hello_xr_inputs](hello_xr/hello_xr_inputs.gltf) | Controller inputs, six activation modes, Boolean trigger combinations, priority, and delay. |

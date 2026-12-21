@@ -132,6 +132,77 @@ def quad_mesh_data(w, h):
     return pos, uv, idx
 
 
+def scene_interactivity(gltf):
+    return gltf["scenes"][0]["extensions"]["MPEG_scene_interactivity"]
+
+
+def named_node(gltf, name):
+    return next(index for index, node in enumerate(gltf["nodes"]) if node.get("name") == name)
+
+
+def xr_input(side, path, **properties):
+    return {"type": TRIGGER_USER_INPUT, "userInputDescription": f"/user/hand/{side}/input/{path}", **properties}
+
+
+def solid_material(gltf, tools, name, color):
+    return tools.add(gltf["materials"], {
+        "name": name, "pbrMetallicRoughness": {"baseColorFactor": [*color, 1]},
+        "extensions": {"KHR_materials_unlit": {}},
+    })
+
+
+def set_material(tools, actions, target, material, **properties):
+    return tools.add(actions, {"type": 6, "nodes": [target], "material": material, **properties})
+
+
+def build_inputs(gltf, tools):
+    interactivity = scene_interactivity(gltf)
+    triggers, actions = interactivity["triggers"], interactivity["actions"]
+    gray = solid_material(gltf, tools, "Idle", (0.25, 0.25, 0.25))
+    green = solid_material(gltf, tools, "Active", (0.05, 0.9, 0.2))
+    blue = solid_material(gltf, tools, "HighPriority", (0.1, 0.4, 1))
+    attributes = {key: value for key, value in gltf["meshes"][0]["primitives"][0]["attributes"].items()
+                  if key != "COLOR_0"}
+    mesh = tools.add(gltf["meshes"], {"primitives": [{"attributes": attributes, "material": gray}]})
+    stage = gltf["nodes"][named_node(gltf, "StageAnchor")]
+    stage_targets = stage["children"]
+
+    def indicator(name, column, row):
+        target = tools.node(name=name, mesh=mesh, scale=[0.16] * 3,
+                            translation=[(column - 2) * 0.23, 1.65 - row * 0.23, -2.0])
+        stage_targets.append(target)
+        return target
+
+    paths = [("right", "trigger/value"), ("right", "trigger/touch"), ("right", "thumbstick/x"),
+             ("right", "thumbstick/y"), ("right", "thumbstick/click"), ("right", "thumbstick/touch"),
+             ("left", "menu/click"), ("left", "x/click"), ("left", "y/click")]
+    controls = [(0, 4), (1, 3), (2, 5), (1, 4), (1, 4), (1, 4), (1, 4), (1, 4), (1, 4)]
+    input_triggers = []
+    for index, ((side, path), (on, off)) in enumerate(zip(paths, controls)):
+        target = indicator(path, index % 5, index // 5)
+        trigger = tools.add(triggers, xr_input(side, path, nodes=[target]))
+        input_triggers.append(trigger)
+        active = set_material(tools, actions, target, green, **({"delay": 0.3} if index == 6 else {}))
+        tools.behavior(trigger, [active], on)
+        tools.behavior(trigger, [set_material(tools, actions, target, gray)], off)
+
+    left, right = 0, 1  # Base squeeze triggers.
+    trigger = input_triggers[0]
+    target = indicator("Squeeze combinations", 4, 1)
+    idle = set_material(tools, actions, target, gray)
+    any_squeeze = f"(#{left}|#{right})"
+    tools.behavior([left, right], [idle], 2, expression=f"~{any_squeeze}")
+    tools.behavior([left, right, trigger], [set_material(tools, actions, target, green)], 2,
+                   expression=f"{any_squeeze}&~#{trigger}", priority=1)
+    tools.behavior([left, right], [set_material(tools, actions, target, blue)], 2,
+                   expression=f"#{left}&#{right}", priority=2)
+    tools.behavior([left, right, trigger], [idle], 2,
+                   expression=f"{any_squeeze}&#{trigger}&~(#{left}&#{right})")
+
+
+VARIANTS["inputs"] = build_inputs
+
+
 def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
