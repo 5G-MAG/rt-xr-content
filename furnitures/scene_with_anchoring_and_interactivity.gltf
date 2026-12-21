@@ -23,7 +23,7 @@
 						"triggers": [
 							{
 								"type": 2,
-								"userInputDescription": "/Touchscreen/press",
+								"userInputDescription": "/user/hand/right/input/select/click",
 								"nodes":[3]
 							 }
 						 ],
@@ -32,7 +32,7 @@
 								"type": 5,
 								"delay": 0,
 								"manipulateActionType": 0,
-								"userInputDescription": "/Touchscreen/position",
+								"userInputDescription": "/user/hand/right/input/aim/pose",
 								"nodes":[3]
 							}
 						],
