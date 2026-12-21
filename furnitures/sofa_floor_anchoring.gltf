@@ -166,6 +166,7 @@
 					"attributes":{
 						"POSITION":6,
 						"NORMAL":7,
+						"TANGENT":18,
 						"TEXCOORD_0":8,
 						"TEXCOORD_1":9,
 						"TEXCOORD_2":10
@@ -406,6 +407,12 @@
 			"componentType":5123,
 			"count":36480,
 			"type":"SCALAR"
+		},
+		{
+			"bufferView":18,
+			"componentType":5126,
+			"count":5472,
+			"type":"VEC4"
 		}
 	],
 	"bufferViews":[
@@ -516,6 +523,12 @@
 			"byteLength":72960,
 			"byteOffset":892800,
 			"target":34963
+		},
+		{
+			"buffer":1,
+			"byteLength":87552,
+			"byteOffset":0,
+			"target":34962
 		}
 	],
 	"samplers":[
@@ -528,6 +541,10 @@
 		{
 			"byteLength":965760,
 			"uri":"scene.bin"
+		},
+		{
+			"byteLength":87552,
+			"uri":"minisofafeet_tangents.bin"
 		}
 	]
 }
