@@ -185,12 +185,15 @@ The [glTF validation](.github/workflows/validate-gltf.yml) workflow runs the scr
   it changes the script or the workflow);
 - by hand on all assets (Actions > glTF validation > Run workflow).
 
-The workflow builds the [`feature/scene-validator`](https://github.com/5G-MAG/glTF-Validator/tree/feature/scene-validator)
+On draft pull requests, the workflow builds `feature/scene-validator-extensions`, for the full MPEG checks.
+Otherwise it builds the [`feature/scene-validator`](https://github.com/5G-MAG/glTF-Validator/tree/feature/scene-validator)
 branch, which checks only `MPEG_media`, `MPEG_accessor_timed`, `MPEG_buffer_circular`, `MPEG_texture_video`,
-`MPEG_sampler_YCbCr` and `MPEG_primitive_V3C`. It moves to `feature/scene-validator-extensions` once the
-specification defects that make reference scenes fail are resolved:
+`MPEG_sampler_YCbCr` and `MPEG_primitive_V3C`, until the specification defects that make reference scenes fail
+are resolved:
 [MPEGGroup/Scene-Description#59](https://github.com/MPEGGroup/Scene-Description/issues/59) and
 [#60](https://github.com/MPEGGroup/Scene-Description/issues/60).
+The repository variables `GLTF_VALIDATOR_BRANCH_DRAFT` and `GLTF_VALIDATOR_BRANCH` (Settings > Secrets and
+variables > Actions > Variables) override these two branches.
 
 Limitations:
 - `--staged` validates the files of the working tree, not their staged content.
