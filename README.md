@@ -156,11 +156,12 @@ The metadata file has this JSON format:
 ### Validating glTF assets
 
 [tools/validate-gltf.sh](tools/validate-gltf.sh) runs the
-[5G-MAG glTF-Validator](https://github.com/5G-MAG/glTF-Validator/tree/development). Its `development` branch
-checks the glTF 2.0 rules, not the MPEG extensions: it reports them as unsupported. Build the validator with a
-Dart 2.19 SDK (it does not build with Dart 3):
+[5G-MAG glTF-Validator](https://github.com/5G-MAG/glTF-Validator/tree/feature/scene-validator-extensions). Its
+`feature/scene-validator-extensions` branch checks the glTF 2.0 rules and the JSON of the MPEG extensions of
+ISO/IEC 23090-14:2025; it does not read the media they reference. Build the validator with a Dart 2.19 SDK
+(it does not build with Dart 3):
 ```
-git clone -b development https://github.com/5G-MAG/glTF-Validator.git
+git clone -b feature/scene-validator-extensions https://github.com/5G-MAG/glTF-Validator.git
 cd glTF-Validator && dart pub get && dart compile exe bin/gltf_validator.dart -o gltf_validator
 ```
 Put `gltf_validator` on the `PATH`, or set `GLTF_VALIDATOR=/path/to/gltf_validator`. Then:
@@ -179,8 +180,10 @@ git config core.hooksPath .githooks
 ```
 `git commit --no-verify` skips it once.
 
-The [glTF validation](.github/workflows/validate-gltf.yml) workflow runs the script on GitHub Actions. For
-now it is started by hand (Actions > glTF validation > Run workflow); it does not run on pull requests.
+The [glTF validation](.github/workflows/validate-gltf.yml) workflow runs the script on GitHub Actions:
+- on each pull request into `development`, on the top-level directories the pull request changes (all assets if
+  it changes the script or the workflow);
+- by hand on all assets (Actions > glTF validation > Run workflow).
 
 Limitations:
 - `--staged` validates the files of the working tree, not their staged content.
@@ -188,6 +191,9 @@ Limitations:
   trigger a validation.
 - The workflow pulls the `.bin`, `.glb`, `.png` and `.jpg` LFS files, not the videos and `.blend` files: the
   validator does not read the media referenced by `MPEG_media`.
+- The validator checks the MPEG property names of the Annex A schemas. Where they differ from the text tables of
+  ISO/IEC 23090-14, the scenes follow the text, and the validator reports errors on them (for example the
+  `hapticActionMedias` of [hello_xr](hello_xr)).
 
 ## License
 
