@@ -17,7 +17,7 @@ validator="${GLTF_VALIDATOR:-gltf_validator}"
 if ! command -v "$validator" >/dev/null 2>&1; then
   cat >&2 <<EOF
 glTF validator not found: '$validator'. Build it (needs Dart 2.19, the fork does not build with Dart 3):
-  git clone -b development https://github.com/5G-MAG/glTF-Validator.git
+  git clone -b feature/scene-validator-extensions https://github.com/5G-MAG/glTF-Validator.git
   cd glTF-Validator && dart pub get && dart compile exe bin/gltf_validator.dart -o gltf_validator
 then put it on the PATH or set GLTF_VALIDATOR=/path/to/gltf_validator.
 EOF
