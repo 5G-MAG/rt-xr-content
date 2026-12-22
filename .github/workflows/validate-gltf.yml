@@ -14,7 +14,8 @@ concurrency:
 
 env:
   VALIDATOR_REPO: https://github.com/5G-MAG/glTF-Validator.git
-  VALIDATOR_BRANCH: feature/scene-validator-extensions
+  # not feature/scene-validator-extensions until MPEGGroup/Scene-Description#59 and #60 are resolved
+  VALIDATOR_BRANCH: feature/scene-validator
   # the validator fork does not build with Dart 3
   DART_SDK: 2.19.6
 

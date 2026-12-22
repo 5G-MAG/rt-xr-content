@@ -185,15 +185,22 @@ The [glTF validation](.github/workflows/validate-gltf.yml) workflow runs the scr
   it changes the script or the workflow);
 - by hand on all assets (Actions > glTF validation > Run workflow).
 
+The workflow builds the [`feature/scene-validator`](https://github.com/5G-MAG/glTF-Validator/tree/feature/scene-validator)
+branch, which checks only `MPEG_media`, `MPEG_accessor_timed`, `MPEG_buffer_circular`, `MPEG_texture_video`,
+`MPEG_sampler_YCbCr` and `MPEG_primitive_V3C`. It moves to `feature/scene-validator-extensions` once the
+specification defects that make reference scenes fail are resolved:
+[MPEGGroup/Scene-Description#59](https://github.com/MPEGGroup/Scene-Description/issues/59) and
+[#60](https://github.com/MPEGGroup/Scene-Description/issues/60).
+
 Limitations:
 - `--staged` validates the files of the working tree, not their staged content.
 - `--staged` only selects `.gltf` and `.glb` files: a change to a `.bin` file or a texture alone does not
   trigger a validation.
 - The workflow pulls the `.bin`, `.glb`, `.png` and `.jpg` LFS files, not the videos and `.blend` files: the
   validator does not read the media referenced by `MPEG_media`.
-- The validator checks the MPEG property names of the Annex A schemas. Where they differ from the text tables of
-  ISO/IEC 23090-14, the scenes follow the text, and the validator reports errors on them (for example the
-  `hapticActionMedias` of [hello_xr](hello_xr)).
+- `feature/scene-validator-extensions` checks the MPEG property names of the Annex A schemas. Where they differ
+  from the text tables of ISO/IEC 23090-14, the scenes follow the text, and the validator reports errors on them
+  (for example the `hapticActionMedias` of [hello_xr](hello_xr)).
 
 ## License
 
