@@ -24,7 +24,7 @@
                     "triggers": [
                         {
                             "type": 2,
-                            "userInputDescription": "/Mouse/leftButton",
+                            "userInputDescription": "/user/hand/right/input/select/click",
                             "nodes":[7]
                          }
                      ],
