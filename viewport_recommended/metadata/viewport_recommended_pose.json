@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/viewport_recommended_pose.jpg",
+    "name": "viewport_recommended_pose",
+    "path": "viewport_recommended_pose.gltf",
+    "summary": "MPEG_viewport_recommended with timed translation and rotation only: the camera keeps the parameters of its glTF camera object."
+}

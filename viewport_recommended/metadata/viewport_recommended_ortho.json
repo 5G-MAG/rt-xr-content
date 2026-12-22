@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/viewport_recommended_ortho.jpg",
+    "name": "viewport_recommended_ortho",
+    "path": "viewport_recommended_ortho.gltf",
+    "summary": "MPEG_viewport_recommended with an orthographic camera: timed translation, rotation and orthographic parameters ('tacc' timed metadata tracks, 20 s loop)."
+}
