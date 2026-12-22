@@ -96,7 +96,8 @@ def test_combined_media_video_and_audio():
 
     # unrelated extensions preserved, chain extensions declared
     assert g["nodes"][1]["extensions"]["MPEG_anchor"] == {"anchor": 0}
-    for name in G.CHAIN_EXTENSIONS:
+    for name in (G.MPEG_MEDIA, G.MPEG_BUFFER_CIRCULAR, G.MPEG_ACCESSOR_TIMED, G.MPEG_TEXTURE_VIDEO,
+                 G.MPEG_AUDIO_SPATIAL):
         assert name in g["extensionsUsed"] and name in g["extensionsRequired"]
     assert "MPEG_anchor" not in g["extensionsRequired"]
 
@@ -197,3 +198,62 @@ def test_strip_reindexes_and_removes_sourceless_video_textures():
     assert g["materials"][1] == {"name": "TV", "pbrMetallicRoughness": {}}
     assert len(g["buffers"]) == 1 and len(g["bufferViews"]) == 1
     assert g["extensionsUsed"] == ["MPEG_anchor"]
+
+
+# -- timed metadata ------------------------------------------------------------------
+
+def meta_mp4(uri="anim.mp4", entries=("glat",)):
+    from gltf_mpeg_media.model import METADATA
+    return MediaInfo(uri=uri, mime_type="application/mp4", tracks=[
+        TrackInfo(METADATA, str(i + 1), f"#track_ID={i + 1}", cc) for i, cc in enumerate(entries)])
+
+
+def test_animation_timing_on_default_scene():
+    g = scene()
+    p = Packager(g, count=3)
+    m = p.add_media([meta_mp4()], name="anim", loop=True)
+    accessor = p.bind_animation_timing(m, count=49)
+
+    assert g["scenes"][0]["extensions"]["MPEG_animation_timing"] == {"accessor": accessor}
+    a = g["accessors"][accessor]
+    assert (a["componentType"], a["type"], a["count"]) == (5120, "SCALAR", 49)
+    timed = a["extensions"]["MPEG_accessor_timed"]
+    # header view at offset 0, data after it (aligned): MAF detects the header from the data offset
+    header = g["bufferViews"][timed["bufferView"]]
+    data = g["bufferViews"][a["bufferView"]]
+    assert header["byteOffset"] == 0 and header["byteLength"] == header_size(5120, "SCALAR") == 26
+    assert data["byteOffset"] == 28 and data["byteLength"] == 49
+    buffer = g["buffers"][data["buffer"]]
+    assert buffer["byteLength"] == (28 + 49) * 3
+    assert buffer["extensions"]["MPEG_buffer_circular"] == {"count": 3, "media": m, "tracks": [0]}
+    assert g["extensions"]["MPEG_media"]["media"][m]["alternatives"][0]["mimeType"] == "application/mp4"
+    assert "MPEG_animation_timing" in g["extensionsUsed"]
+
+
+def test_animation_timing_selects_track_and_checks_entry():
+    g = scene()
+    p = Packager(g)
+    m = p.add_media([meta_mp4(entries=("mett", "glat"))])
+    # explicitly, or by default (the first metadata track), the mett track is refused
+    for track in (0, None):
+        with pytest.raises(ProbeError, match="needs a 'glat' track"):
+            p.bind_animation_timing(m, count=17, track=track)
+    accessor = p.bind_animation_timing(m, count=17, track=1)
+    circular = g["buffers"][g["bufferViews"][g["accessors"][accessor]["bufferView"]]["buffer"]]
+    assert circular["extensions"]["MPEG_buffer_circular"]["tracks"] == [1]
+
+
+def test_metadata_requires_count():
+    p = Packager(scene())
+    m = p.add_media([meta_mp4()])
+    with pytest.raises(ValueError, match="count"):
+        p.bind_metadata(m, None)
+
+
+def test_strip_removes_animation_timing():
+    original = scene()
+    g = copy.deepcopy(original)
+    p = Packager(g)
+    p.bind_animation_timing(p.add_media([meta_mp4()]), count=17)
+    strip(g)
+    assert g == original
