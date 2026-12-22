@@ -6,6 +6,7 @@ The licence text is in the LICENSE-5G-MAG-PL-1.0 file at the root of this reposi
 - anchoring: all anchoring test scenes (owner: InterDigital), see anchoring/metadata
 - geometry: all geometry test scenes (owner: InterDigital), see geometry/metadata
 - gravity: the gravity test scene
+- hello_xr: the hello_xr scene (owner: MotionSpell), see hello_xr/metadata
 
 2. Third-party content under Creative Commons licences
 Attribution requirements are those of each licence; the credit lines are in the README file of each folder.
