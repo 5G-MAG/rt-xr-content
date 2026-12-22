@@ -70,10 +70,11 @@ def package(doc, spec, base_dir, out_dir, opts):
                     poster = extract_poster(location, track.id, out_dir)
                 elif poster:
                     poster = resolve(poster, base_dir, out_dir)[1]
-                packager.bind_video(index, b["material"], track=b.get("track"),
+                packager.bind_video(index, b.get("material"), track=b.get("track"),
                                     slot=b.get("slot", "baseColorTexture"), fmt=b.get("format", "RGB"),
                                     header=b.get("header", False), poster=poster,
-                                    width=b.get("width"), height=b.get("height"), fps=b.get("fps"))
+                                    width=b.get("width"), height=b.get("height"), fps=b.get("fps"),
+                                    name=b.get("name"))
             elif b["type"] == "audio":
                 packager.bind_audio(index, b["node"], track=b.get("track"),
                                     frame_samples=b.get("frameSamples", 1024), header=b.get("header", True),
@@ -93,6 +94,14 @@ def package(doc, spec, base_dir, out_dir, opts):
                     intensity=(index, b["intensity"]) if "intensity" in b else None,
                     range_=(index, b["range"]) if "range" in b else None,
                     header=b.get("header", True), update_rate=b.get("updateRate"))
+            elif b["type"] == "lightTextureBased":
+                # each timed attribute is a track index of this media item; the specular images are textures
+                packager.bind_light_texture_based(
+                    b["specularImages"], (index, b["irradiance"]),
+                    intensity=(index, b["intensity"]) if "intensity" in b else None,
+                    rotation=(index, b["rotation"]) if "rotation" in b else None,
+                    scene=b.get("scene"), name=b.get("name"), nature=b.get("nature"), position=b.get("position"),
+                    projection=b.get("projection"), header=b.get("header", True), update_rate=b.get("updateRate"))
             elif b["type"] == "viewportRecommended":
                 # each timed attribute is a track index of this media item
                 packager.bind_viewport_recommended(
@@ -108,7 +117,8 @@ def package(doc, spec, base_dir, out_dir, opts):
                                        header=b.get("header", True), update_rate=b.get("updateRate"))
             else:
                 raise click.UsageError(f"unknown binding type '{b['type']}' "
-                                       f"(expected video, audio, animationTiming, lightPunctual, viewportRecommended or metadata)")
+                                       f"(expected video, audio, animationTiming, lightPunctual, lightTextureBased, "
+                                       f"viewportRecommended or metadata)")
     return doc
 
 

@@ -8,6 +8,8 @@
        | nodes[n]        MPEG_audio_spatial.sources[] {accessors: [a], ...}
        | scenes[s]       MPEG_animation_timing {accessor: a}        (timed metadata track 'glat')
        | (file)          MPEG_lights_punctual.lights[] {light, nature, color_accessor: a, ...}   (tracks 'tacc')
+       | (file)          MPEG_lights_texture_based.lights[] {irradianceAccessor: a, ..., specularImages: [x]}
+                         (tracks 'tacc'; the scene lists the light)
        | scenes[s]       MPEG_viewport_recommended {translation: a, rotation: a, parameters: a}  (tracks 'tacc')
 """
 
@@ -36,6 +38,9 @@ TEXTURE_SLOTS = ("baseColorTexture", "emissiveTexture")
 
 # Table 58 and JSON schema A.16
 LIGHT_NATURES = ("PHYSICAL", "VIRTUAL", "PHYSICAL_VIRTUAL", "UNSPECIFIED")
+
+# Table 56
+LIGHT_PROJECTIONS = ("EQUIRECTANGULAR", "CUBEMAP")
 
 COMPONENT_TYPES = {
     "BYTE": BYTE,
@@ -160,13 +165,17 @@ class Packager:
     # -- video ---------------------------------------------------------------
 
     def bind_video(self, media_index, material, track=None, slot="baseColorTexture", fmt="RGB",
-                   header=False, poster=None, width=None, height=None, fps=None):
-        """Create a video texture for `media_index` and assign it to `material` (name or index)."""
+                   header=False, poster=None, width=None, height=None, fps=None, name=None):
+        """Create a video texture for `media_index` and assign it to `material` (name or index).
+
+        With `material` None, the texture is not assigned to a material (e.g. the specular image of
+        MPEG_lights_texture_based); `name` names it. Returns the texture index."""
         if fmt not in VIDEO_FORMATS:
             raise ValueError(f"unsupported video format {fmt} (expected one of {', '.join(VIDEO_FORMATS)})")
         if slot not in TEXTURE_SLOTS:
             raise ValueError(f"unsupported texture slot {slot} (expected one of {', '.join(TEXTURE_SLOTS)})")
-        mat_index = material if isinstance(material, int) else G.find_by_name(self.gltf, "materials", material)
+        mat_index = None if material is None else \
+            material if isinstance(material, int) else G.find_by_name(self.gltf, "materials", material)
         track_index, tracks = self._select_track(media_index, VIDEO, track)
 
         # width / height are the maximum dimensions across alternatives
@@ -184,6 +193,16 @@ class Packager:
         label = f"{self._media_label(media_index)}.video"
         accessor = self._timed_accessor(media_index, track_index, UNSIGNED_BYTE, accessor_type,
                                         width * height, rate, header, label)
+
+        if mat_index is None:
+            texture = {"name": name or label}
+            if poster:
+                texture["source"] = G.append(self.gltf, "images", {"uri": poster, "mimeType": _image_mime(poster)})
+            texture["sampler"] = self._linear_sampler()
+            G.set_ext(texture, G.MPEG_TEXTURE_VIDEO, {"accessor": accessor, "width": width, "height": height,
+                                                     "format": fmt})
+            self._use(G.MPEG_TEXTURE_VIDEO)
+            return G.append(self.gltf, "textures", texture)
 
         mat = self.gltf["materials"][mat_index]
         holder = mat.setdefault("pbrMetallicRoughness", {}) if slot == "baseColorTexture" else mat
@@ -335,6 +354,67 @@ class Packager:
         self._use(G.MPEG_LIGHTS_PUNCTUAL)
         return entry
 
+    def bind_light_texture_based(self, specular_images, irradiance, intensity=None, rotation=None, scene=None,
+                                 name=None, nature=None, position=None, projection=None, header=True,
+                                 update_rate=None):
+        """Add an image-based light to MPEG_lights_texture_based (8.4.2.1) and list it on `scene` (Table 57).
+
+        `specular_images` is a list of 1 or 6 texture indices or names (Table 56): a video texture made with
+        `bind_video(..., material=None)`, or a still texture. `irradiance` is (media index, track index) of a float
+        track of 27 values per sample (9 RGB coefficients, FLOAT VEC3, 9 elements); it is mandatory. `intensity`
+        (FLOAT SCALAR) and `rotation` (FLOAT VEC4, unit quaternion x, y, z, w) are None or (media index, track
+        index). `nature` (Table 56 default PHYSICAL) and `projection` (default EQUIRECTANGULAR) are written only when
+        given. Returns the index of the light in the lights array.
+        """
+        textures = self.gltf.get("textures", [])
+        images = []
+        for t in specular_images:
+            index = t if isinstance(t, int) else G.find_by_name(self.gltf, "textures", t)
+            if not 0 <= index < len(textures):
+                raise ValueError(f"texture {t} does not exist")
+            images.append(index)
+        if len(images) not in (1, 6):
+            raise ValueError("specularImages has 1 or 6 items (Table 56)")
+        if projection is not None and projection not in LIGHT_PROJECTIONS:
+            raise ValueError(f"unknown projection {projection} (expected one of {', '.join(LIGHT_PROJECTIONS)})")
+        if len(images) == 6 and projection != "CUBEMAP":
+            raise ValueError("six specular images need the CUBEMAP projection (Table 56)")
+        if nature is not None and nature not in LIGHT_NATURES:
+            raise ValueError(f"unknown nature {nature} (expected one of {', '.join(LIGHT_NATURES)})")
+        if irradiance is None:
+            raise ValueError("irradianceAccessor is mandatory (Table 56)")
+        if position is not None and len(position) != 3:
+            raise ValueError("position has 3 values")
+        scene_index = self._scene_index(scene)
+
+        exts = self.gltf.setdefault("extensions", {})
+        lights = exts.setdefault(G.MPEG_LIGHTS_TEXTURE_BASED, {}).setdefault("lights", [])
+        light_index = len(lights)
+        entry = {}
+        if name:
+            entry["name"] = name
+        if nature:
+            entry["nature"] = nature
+        if position is not None:
+            entry["position"] = [float(v) for v in position]
+        if projection:
+            entry["projection"] = projection
+        for key, binding, accessor_type, count in (("rotationAccessor", rotation, "VEC4", 1),
+                                                   ("intensityAccessor", intensity, "SCALAR", 1),
+                                                   ("irradianceAccessor", irradiance, "VEC3", 9)):
+            if binding is None:
+                continue
+            media_index, track = binding
+            entry[key] = self.bind_metadata(media_index, count, track=track, component_type="FLOAT",
+                                            accessor_type=accessor_type, header=header, update_rate=update_rate,
+                                            label=f"MPEG_lights_texture_based.lights[{light_index}].{key}")
+        entry["specularImages"] = images
+        lights.append(entry)
+        scene_ext = self.gltf["scenes"][scene_index].setdefault("extensions", {})
+        scene_ext.setdefault(G.MPEG_LIGHTS_TEXTURE_BASED, {}).setdefault("light", []).append(light_index)
+        self._use(G.MPEG_LIGHTS_TEXTURE_BASED)
+        return light_index
+
     def bind_viewport_recommended(self, scene=None, name=None, type_=None, translation=None, rotation=None,
                                   parameters=None, header=True, update_rate=None):
         """MPEG_viewport_recommended (5.5.1) on `scene` (index, name, or the default scene).
@@ -381,6 +461,13 @@ class Packager:
             return scene
         return G.find_by_name(self.gltf, "scenes", scene)
 
+    def _linear_sampler(self):
+        linear = {"magFilter": LINEAR, "minFilter": LINEAR}
+        for i, sampler in enumerate(self.gltf.get("samplers", [])):
+            if sampler == linear:
+                return i
+        return G.append(self.gltf, "samplers", linear)
+
     def _texture_users(self, texture_index):
         return sum(1 for c, k in G.references(self.gltf, "textures") if c[k] == texture_index)
 
@@ -407,7 +494,9 @@ def strip(gltf):
     for scene in gltf.get("scenes", []):
         G.del_ext(scene, G.MPEG_ANIMATION_TIMING)
     G.del_ext(gltf, G.MPEG_LIGHTS_PUNCTUAL)
+    G.del_ext(gltf, G.MPEG_LIGHTS_TEXTURE_BASED)
     for scene in gltf.get("scenes", []):
+        G.del_ext(scene, G.MPEG_LIGHTS_TEXTURE_BASED)
         G.del_ext(scene, G.MPEG_VIEWPORT_RECOMMENDED)
     for key in ("nodes", "scenes", "cameras"):
         for o in gltf.get(key, []):
