@@ -10,7 +10,7 @@
     {"type": "vcor", "precision": 2, "samples": [{"t": 0.0, "faceIndices": [0, 1, 1]}]},
     {"type": "post", "nodes": [4, 7], "morphTargets": 1,
      "samples": [{"t": 0.0, "matrices": [[...16...], [...16...]], "weights": [0.5]}]},
-    {"type": "float", "fourcc": "xxxx", "samples": [{"t": 0.0, "values": [1.0, 0.5, 0.0]}]}
+    {"type": "float", "samples": [{"t": 0.0, "values": [1.0, 0.5, 0.0]}]}     # sample entry "tacc" unless "fourcc"
   ]
 }
 
@@ -117,9 +117,7 @@ def parse(doc):
         kind = spec.get("type")
         if kind not in BUILDERS:
             raise TimelineError(f"track {position}: unknown type '{kind}' (expected one of {', '.join(BUILDERS)})")
-        if kind == "float" and "fourcc" not in spec:
-            raise TimelineError(f"track {position} (float): 'fourcc' is required (the sample entry type the player expects)")
-        fourcc = spec.get("fourcc", kind)
+        fourcc = spec.get("fourcc", S.TACC if kind == "float" else kind)
         if len(fourcc.encode("ascii")) != 4:
             raise TimelineError(f"track {position}: sample entry type '{fourcc}' is not a 4CC")
         t = Track(fourcc=fourcc, id=int(spec.get("id", position)),

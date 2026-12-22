@@ -12,9 +12,11 @@ MPEG_ACCESSOR_TIMED = "MPEG_accessor_timed"
 MPEG_TEXTURE_VIDEO = "MPEG_texture_video"
 MPEG_AUDIO_SPATIAL = "MPEG_audio_spatial"
 MPEG_ANIMATION_TIMING = "MPEG_animation_timing"
+MPEG_LIGHTS_PUNCTUAL = "MPEG_lights_punctual"
+KHR_LIGHTS_PUNCTUAL = "KHR_lights_punctual"
 
 CHAIN_EXTENSIONS = [MPEG_MEDIA, MPEG_BUFFER_CIRCULAR, MPEG_ACCESSOR_TIMED, MPEG_TEXTURE_VIDEO, MPEG_AUDIO_SPATIAL,
-                    MPEG_ANIMATION_TIMING]
+                    MPEG_ANIMATION_TIMING, MPEG_LIGHTS_PUNCTUAL]
 
 
 class GltfError(Exception):
@@ -108,6 +110,21 @@ def _audio_spatial_holders(gltf):
                 yield a
 
 
+# MPEG_lights_punctual (8.4.2.2): the timed accessors of a light
+LIGHT_ACCESSORS = ("color_accessor", "intensity_accessor", "range_accessor")
+
+
+def _punctual_lights(gltf):
+    """The lights of MPEG_lights_punctual: the items of its lights array (JSON schema A.16), or the extension
+    object itself in the flat form of Table 58."""
+    e = ext(gltf, MPEG_LIGHTS_PUNCTUAL)
+    if not e:
+        return
+    if "light" in e:
+        yield e
+    yield from e.get("lights", [])
+
+
 def references(gltf, kind):
     """Yield (container, key) pairs where container[key] is an index into gltf[kind]."""
     if kind == "buffers":
@@ -156,6 +173,10 @@ def references(gltf, kind):
             timing = ext(scene, MPEG_ANIMATION_TIMING)
             if timing and "accessor" in timing:
                 yield timing, "accessor"
+        for light in _punctual_lights(gltf):
+            for key in LIGHT_ACCESSORS:
+                if key in light:
+                    yield light, key
     elif kind == "textures":
         for m in gltf.get("materials", []):
             yield from _texture_infos(m)
