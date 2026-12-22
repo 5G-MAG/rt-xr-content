@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "testing"
+    ],
+    "screenshot": "metadata/scene_dynamic_interactivity.jpg",
+    "name": "scene_dynamic_interactivity",
+    "path": "scene_dynamic_interactivity.gltf",
+    "summary": "MPEG_scene_dynamic with MPEG_scene_interactivity: a 'mett' track of JSON patches moves a probe cube, adds and removes behaviors, deletes a node in the middle of the nodes array and adds a falling cube with a node-level collision trigger (20 s, plays once). README.md gives the expected result and the player diagnostics of each sample."
+}
