@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [development]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 
 permissions:
   contents: read
@@ -14,8 +15,8 @@ concurrency:
 
 env:
   VALIDATOR_REPO: https://github.com/5G-MAG/glTF-Validator.git
-  # not feature/scene-validator-extensions until MPEGGroup/Scene-Description#59 and #60 are resolved
-  VALIDATOR_BRANCH: feature/scene-validator
+  # repository variables (Settings > Secrets and variables > Actions > Variables), with these defaults
+  VALIDATOR_BRANCH: ${{ github.event.pull_request.draft && (vars.GLTF_VALIDATOR_BRANCH_DRAFT || 'feature/scene-validator-extensions') || (vars.GLTF_VALIDATOR_BRANCH || 'feature/scene-validator') }}
   # the validator fork does not build with Dart 3
   DART_SDK: 2.19.6
 
