@@ -1,0 +1,85 @@
+name: glTF validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [development]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VALIDATOR_REPO: https://github.com/5G-MAG/glTF-Validator.git
+  # not feature/scene-validator-extensions until MPEGGroup/Scene-Description#59 and #60 are resolved
+  VALIDATOR_BRANCH: feature/scene-validator
+  # the validator fork does not build with Dart 3
+  DART_SDK: 2.19.6
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the PR merge commit and its base, to list the changed files
+          fetch-depth: 2
+
+      # only the LFS files the validator reads, not the videos and .blend files
+      - name: List LFS assets
+        run: git lfs ls-files -l -I '*.bin,*.glb,*.png,*.jpg' | cut -d ' ' -f 1 | sort > .lfs-assets-id
+
+      - uses: actions/cache@v4
+        with:
+          path: .git/lfs/objects
+          key: lfs-${{ hashFiles('.lfs-assets-id') }}
+          restore-keys: lfs-
+
+      - name: Pull LFS assets
+        run: git lfs pull -I '*.bin,*.glb,*.png,*.jpg'
+
+      - name: Resolve validator revision
+        id: validator
+        run: echo "sha=$(git ls-remote "$VALIDATOR_REPO" "refs/heads/$VALIDATOR_BRANCH" | cut -f 1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        id: validator-cache
+        with:
+          path: ~/gltf-validator-bin
+          key: gltf-validator-${{ steps.validator.outputs.sha }}-dart-${{ env.DART_SDK }}
+
+      - uses: dart-lang/setup-dart@v1
+        if: steps.validator-cache.outputs.cache-hit != 'true'
+        with:
+          sdk: ${{ env.DART_SDK }}
+
+      - name: Build validator
+        if: steps.validator-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone -b "$VALIDATOR_BRANCH" "$VALIDATOR_REPO" ~/glTF-Validator
+          cd ~/glTF-Validator
+          git checkout ${{ steps.validator.outputs.sha }}
+          dart pub get
+          mkdir -p ~/gltf-validator-bin
+          dart compile exe bin/gltf_validator.dart -o ~/gltf-validator-bin/gltf_validator
+
+      # a pull request validates the asset directories it changes, or everything if it changes the validation itself
+      - name: Select assets
+        id: select
+        run: |
+          targets=""
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            changed=$(git diff --name-only HEAD^1 HEAD)
+            if ! echo "$changed" | grep -qE '^(tools/validate-gltf\.sh|\.github/workflows/validate-gltf\.yml)$'; then
+              targets=$(echo "$changed" | grep / | cut -d / -f 1 | sort -u | while read -r d; do [ -d "$d" ] && echo "$d"; done | tr '\n' ' ')
+              [ -z "$targets" ] && targets="none"
+            fi
+          fi
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+      - name: Validate glTF assets
+        if: steps.select.outputs.targets != 'none'
+        run: GLTF_VALIDATOR=~/gltf-validator-bin/gltf_validator tools/validate-gltf.sh ${{ steps.select.outputs.targets }}

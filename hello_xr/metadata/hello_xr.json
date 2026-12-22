@@ -1,0 +1,19 @@
+{
+    "version": 2,
+    "legal": [
+        {
+            "owner": "MotionSpell",
+            "year": "2026",
+            "license": "5G MAG",
+            "licenseUrl": "https://www.5g-mag.com/license",
+            "what": "Everything"
+        }
+    ],
+    "tags": [
+        "demo"
+    ],
+    "screenshot": "metadata/screenshot.jpg",
+    "name": "hello_xr",
+    "path": "hello_xr.gltf",
+    "summary": "The OpenXR hello_xr scene: anchored cubes, controller cubes with interactivity and haptics, and a video screen."
+}
