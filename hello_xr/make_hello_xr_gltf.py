@@ -40,9 +40,14 @@ Additions beyond hello_xr, to demonstrate media and texture extensions:
     B pauses it. MEDIA_PLAY and MEDIA_PAUSE are the only control values the text and the schema
     agree on (23090-1), so RESUME and STOP are not used.
 
-Usage: make_hello_xr_gltf.py [output.gltf]
+Usage: make_hello_xr_gltf.py [--variant NAME] [output.gltf]
 """
-import base64, json, math, os, struct, sys
+import argparse
+import base64, json, math, os, struct
+from collections import namedtuple
+
+SceneTools = namedtuple("SceneTools", "add behavior cube node timed_chain vec_accessor")
+VARIANTS = {}
 
 # --- Constants from ISO/IEC 23090-14 (integer enums, per the Annex A JSON schemas) ---
 TRACKABLE_FLOOR, TRACKABLE_VIEWER, TRACKABLE_CONTROLLER = 0, 1, 2
@@ -127,7 +132,303 @@ def quad_mesh_data(w, h):
     return pos, uv, idx
 
 
-def build(pulse_size):
+def scene_interactivity(gltf):
+    return gltf["scenes"][0]["extensions"]["MPEG_scene_interactivity"]
+
+
+def named_node(gltf, name):
+    return next(index for index, node in enumerate(gltf["nodes"]) if node.get("name") == name)
+
+
+def xr_input(side, path, **properties):
+    return {"type": TRIGGER_USER_INPUT, "userInputDescription": f"/user/hand/{side}/input/{path}", **properties}
+
+
+def solid_material(gltf, tools, name, color):
+    return tools.add(gltf["materials"], {
+        "name": name, "pbrMetallicRoughness": {"baseColorFactor": [*color, 1]},
+        "extensions": {"KHR_materials_unlit": {}},
+    })
+
+
+def set_material(tools, actions, target, material, **properties):
+    return tools.add(actions, {"type": 6, "nodes": [target], "material": material, **properties})
+
+
+def build_inputs(gltf, tools):
+    interactivity = scene_interactivity(gltf)
+    triggers, actions = interactivity["triggers"], interactivity["actions"]
+    gray = solid_material(gltf, tools, "Idle", (0.25, 0.25, 0.25))
+    green = solid_material(gltf, tools, "Active", (0.05, 0.9, 0.2))
+    blue = solid_material(gltf, tools, "HighPriority", (0.1, 0.4, 1))
+    attributes = {key: value for key, value in gltf["meshes"][0]["primitives"][0]["attributes"].items()
+                  if key != "COLOR_0"}
+    mesh = tools.add(gltf["meshes"], {"primitives": [{"attributes": attributes, "material": gray}]})
+    stage = gltf["nodes"][named_node(gltf, "StageAnchor")]
+    stage_targets = stage["children"]
+
+    def indicator(name, column, row):
+        target = tools.node(name=name, mesh=mesh, scale=[0.16] * 3,
+                            translation=[(column - 2) * 0.23, 1.65 - row * 0.23, -2.0])
+        stage_targets.append(target)
+        return target
+
+    paths = [("right", "trigger/value"), ("right", "trigger/touch"), ("right", "thumbstick/x"),
+             ("right", "thumbstick/y"), ("right", "thumbstick/click"), ("right", "thumbstick/touch"),
+             ("left", "menu/click"), ("left", "x/click"), ("left", "y/click")]
+    controls = [(0, 4), (1, 3), (2, 5), (1, 4), (1, 4), (1, 4), (1, 4), (1, 4), (1, 4)]
+    input_triggers = []
+    for index, ((side, path), (on, off)) in enumerate(zip(paths, controls)):
+        target = indicator(path, index % 5, index // 5)
+        trigger = tools.add(triggers, xr_input(side, path, nodes=[target]))
+        input_triggers.append(trigger)
+        active = set_material(tools, actions, target, green, **({"delay": 0.3} if index == 6 else {}))
+        tools.behavior(trigger, [active], on)
+        tools.behavior(trigger, [set_material(tools, actions, target, gray)], off)
+
+    left, right = 0, 1  # Base squeeze triggers.
+    trigger = input_triggers[0]
+    target = indicator("Squeeze combinations", 4, 1)
+    idle = set_material(tools, actions, target, gray)
+    any_squeeze = f"(#{left}|#{right})"
+    tools.behavior([left, right], [idle], 2, expression=f"~{any_squeeze}")
+    tools.behavior([left, right, trigger], [set_material(tools, actions, target, green)], 2,
+                   expression=f"{any_squeeze}&~#{trigger}", priority=1)
+    tools.behavior([left, right], [set_material(tools, actions, target, blue)], 2,
+                   expression=f"#{left}&#{right}", priority=2)
+    tools.behavior([left, right, trigger], [idle], 2,
+                   expression=f"{any_squeeze}&#{trigger}&~(#{left}&#{right})")
+
+
+VARIANTS["inputs"] = build_inputs
+
+
+def perspective_camera(gltf, tools, name, **properties):
+    camera = tools.add(gltf.setdefault("cameras", []), {
+        "type": "perspective", "perspective": {"yfov": 0.8, "znear": 0.05, "zfar": 30},
+    })
+    return tools.node(name=name, camera=camera, **properties)
+
+
+def spin_clip(gltf, tools, targets):
+    times = tools.vec_accessor([(0,), (0.5,), (1,)], "f", "SCALAR", target=None, minmax=True)
+    rotations = tools.vec_accessor([quat_y(angle) for angle in (0, math.pi, 2 * math.pi)],
+                                   "4f", "VEC4", target=None)
+    return tools.add(gltf.setdefault("animations", []), {
+        "name": "Spin",
+        "samplers": [{"input": times, "output": rotations}],
+        "channels": [{"sampler": 0, "target": {"node": target, "path": "rotation"}} for target in targets],
+    })
+
+
+def build_triggers(gltf, tools):
+    interactivity = scene_interactivity(gltf)
+    triggers, actions = interactivity["triggers"], interactivity["actions"]
+    stage = gltf["nodes"][named_node(gltf, "StageAnchor")]["children"]
+    left = named_node(gltf, "LeftHandCube")
+    right = named_node(gltf, "RightHandCube")
+    view = named_node(gltf, "ViewFront")
+    target = tools.cube("CollisionTarget", 0.25, translation=[-0.4, 1.2, -0.5])
+    spin = tools.cube("ProximitySpinner", 0.25, translation=[0.4, 1.2, -0.5])
+    movable = tools.cube("ManipulationTarget", 0.2, translation=[0, 1.25, -0.75])
+    marker = tools.cube("VisibleMarker", 0.15, translation=[0, 1.55, -0.75])
+    stage.extend([target, spin, movable, marker])
+    camera = perspective_camera(gltf, tools, "VisibilityCamera", translation=[0, 1.6, 0.4])
+    gltf["scenes"][0]["nodes"].append(camera)
+
+    volume_matrix = scale_matrix(1)
+    volume_matrix[12:15] = [-0.4, 1.2, -0.5]
+    volume = {"type": 0, "width": 0.27, "height": 0.27, "length": 0.27, "centroid": [0, 0, 0],
+              "transformationMatrix": volume_matrix}
+    collision = tools.add(triggers, {"type": 0, "nodes": [left], "primitives": [volume]})
+    pair = tools.add(triggers, {"type": 0, "nodes": [right, target]})
+    proximity = tools.add(triggers, {"type": 1, "nodes": [spin], "referenceNode": right,
+                                    "distanceUpperLimit": 0.35})
+    visibility = tools.add(triggers, {"type": 3, "nodes": [view], "cameraNode": camera})
+    grab = tools.add(triggers, xr_input("right", "trigger/click", nodes=[movable]))
+    stop = tools.add(triggers, xr_input("left", "x/click", nodes=[movable]))
+
+    gltf["extensionsUsed"].append("MPEG_node_interactivity")
+    for node_index in (left, right, target):
+        gltf["nodes"][node_index]["extensions"] = {"MPEG_node_interactivity": {"triggers": [
+            {"type": 0, "collider": 0, "isStatic": node_index == target, "usePhysics": False},
+        ]}}
+    gltf["nodes"][spin]["extensions"] = {"MPEG_node_interactivity": {"triggers": [
+        {"type": 1, "upperDistanceWeight": 1.2, "lowerDistanceWeight": 1},
+    ]}}
+    gltf["nodes"][view]["extensions"] = {"MPEG_node_interactivity": {"triggers": [
+        {"type": 3, "allowsPartialOcclusion": True, "mesh": 0},
+    ]}}
+
+    amber = solid_material(gltf, tools, "CollisionAmber", (1, 0.6, 0.08))
+    tools.behavior(collision, [set_material(tools, actions, target, amber)], 1)
+    tools.behavior(collision, [set_material(tools, actions, target, 0)], 4)
+    tools.behavior(pair, [set_material(tools, actions, right, amber)], 1)
+    tools.behavior(pair, [set_material(tools, actions, right, 0)], 4)
+    animation = spin_clip(gltf, tools, [spin])
+    tools.behavior(proximity, [tools.add(actions, {"type": 3, "animation": animation, "animationControl": 0})], 1)
+    for control, status in ((1, 0), (5, 1)):
+        activate = tools.add(actions, {"type": 0, "activationStatus": status, "nodes": [marker]})
+        tools.behavior(visibility, [activate], control)
+    block = tools.add(actions, {"type": 2, "nodes": [movable]})
+    manipulate = tools.add(actions, {"type": 5, "nodes": [movable], "manipulateActionType": 0,
+                                     "userInputDescription": "/user/hand/right/input/aim/pose"})
+    tools.behavior(grab, [manipulate], 2, interruptAction=block)
+    tools.behavior(stop, [block], 1, priority=1)
+
+
+VARIANTS["triggers"] = build_triggers
+
+
+def build_anchors(gltf, tools):
+    extension = gltf["extensions"]["MPEG_anchor"]
+    trackables, anchors = extension["trackables"], extension["anchors"]
+    interactivity = scene_interactivity(gltf)
+    play = tools.add(interactivity["actions"], {"type": ACTION_MEDIA, "media": 1, "mediaControl": MEDIA_PLAY})
+    anchors[0].update(minimumRequiredSpace=[1.0, 0.1, 0.8], aligned=1, actions=[play])
+    anchors[1]["requiresAnchoring"] = False
+    for side, index in (("left", 2), ("right", 3)):
+        trackables[index]["path"] = f"/user/hand/{side}/input/aim/pose"
+
+    scene_nodes = gltf["scenes"][0]["nodes"]
+    scaled_trackable = tools.add(trackables, {"type": TRACKABLE_FLOOR})
+    scaled_anchor = tools.add(anchors, {"trackable": scaled_trackable, "requiresAnchoring": True, "aligned": 2})
+    children = [tools.cube("ScaledFloorLeft", 0.25, translation=[-0.4, 0.15, -0.5]),
+                tools.cube("ScaledFloorRight", 0.25, translation=[0.4, 0.15, -0.5])]
+    scene_nodes.append(tools.node(name="ScaledFloor", children=children,
+                                  extensions={"MPEG_anchor": {"anchor": scaled_anchor}}))
+
+    plane = tools.add(trackables, {"type": 3, "geometricConstraint": 0})
+    plane_anchor = tools.add(anchors, {"trackable": plane, "requiresAnchoring": True})
+    scene_nodes.append(tools.cube("HorizontalPlane", 0.18, translation=[0.0, 0.12, -0.3],
+                                  extensions={"MPEG_anchor": {"anchor": plane_anchor}}))
+
+
+VARIANTS["anchors"] = build_anchors
+
+
+def build_haptics(gltf, tools):
+    extensions = gltf["extensions"]
+    media = extensions["MPEG_media"]["media"]
+    autoplay = tools.add(media, {"name": "Autoplay pulse", "autoplay": True, "loop": False,
+                                "alternatives": [{"mimeType": PULSE_MIME, "uri": PULSE_FILE}]})
+    objects = extensions["MPEG_haptic"]["hapticObjects"]
+    size = gltf["accessors"][objects[0]["accessors"][0]]["count"]
+    accessor = tools.timed_chain(autoplay, "Autoplay pulse", size, 2,
+                                 {"componentType": UNSIGNED_BYTE, "count": size, "type": "SCALAR"})
+    second = tools.add(objects, {"accessors": [accessor]})
+    left = named_node(gltf, "LeftHandCube")
+    right = named_node(gltf, "RightHandCube")
+    view = named_node(gltf, "ViewFront")
+    touch = tools.cube("HapticMaterialCube", 0.25, translation=[-0.3, 1.15, -0.5])
+    near = tools.cube("HapticProximityCube", 0.25, translation=[0.3, 1.15, -0.5])
+    stage = gltf["nodes"][named_node(gltf, "StageAnchor")]
+    stage["children"].extend([touch, near])
+    camera = perspective_camera(gltf, tools, "HapticVisibilityCamera", translation=[0, 1.6, 0.4])
+    gltf["scenes"][0]["nodes"].append(camera)
+
+    gltf["extensionsUsed"].append("MPEG_haptic_material")
+    extensions["MPEG_haptic_material"] = {"materials": [{"name": "DefaultPulse"}]}
+    gltf["nodes"][touch]["mesh"] = tools.add(gltf["meshes"], {
+        **gltf["meshes"][0], "name": "HapticCube",
+        "extensions": {"MPEG_haptic_material": {"hapticMaterialIndex": 0}},
+    })
+
+    interactivity = scene_interactivity(gltf)
+    triggers, actions = interactivity["triggers"], interactivity["actions"]
+
+    def pulse(trigger, target, hand, *, control=HAPTIC_PLAY, loop=False, washout=False,
+              haptic_object=0, material=False):
+        source = [] if material else [{"mediaIndex": 0, "perceptionIndices": [0],
+                                       "hapticControl": control, "loop": loop}]
+        node = {"node": target, "actionLocation": hand, "hapticActionMedias": source}
+        if material:
+            node["materialHapticModality"] = [4]
+        else:
+            node["hapticObject"] = haptic_object
+        if washout:
+            node["washout"] = True
+        action = tools.add(actions, {"type": ACTION_HAPTIC, "hapticActionNodes": [node]})
+        tools.behavior(tools.add(triggers, trigger), [action], 1)
+
+    pulse(xr_input("left", "x/click"), left, BODY_HAND_LEFT, loop=True)
+    pulse(xr_input("left", "y/click"), left, BODY_HAND_LEFT, control=3, washout=True)
+    pulse({"type": 0, "nodes": [left, touch]}, touch, BODY_HAND_LEFT, material=True)
+    pulse({"type": 1, "nodes": [near], "referenceNode": right, "distanceUpperLimit": 0.3},
+          near, BODY_HAND_RIGHT, haptic_object=second)
+    pulse({"type": 3, "nodes": [view], "cameraNode": camera}, view, BODY_HAND_RIGHT)
+
+
+VARIANTS["haptics"] = build_haptics
+
+
+def build_audio(gltf, tools):
+    extension = "MPEG_audio_spatial"
+    gltf["extensionsUsed"].append(extension)
+    sample_rate, frame_samples = 48000, 1024
+    media = gltf["extensions"]["MPEG_media"]["media"]
+    tone = tools.add(media, {"name": "Stage tone", "autoplay": False, "loop": True,
+                             "alternatives": [{"mimeType": "audio/mp4", "uri": "hello_xr_tone.mp4",
+                                               "tracks": [{"track": "#track_ID=1", "codecs": "mp4a.40.2"}]}]})
+    samples = tools.timed_chain(tone, "Stage tone (mono PCM)", frame_samples * 4, 2,
+                                {"componentType": FLOAT, "count": frame_samples, "type": "SCALAR"},
+                                tracks=[0], update_rate=sample_rate / frame_samples, header_bytes=32)
+    source = {"id": 0, "type": "Object", "targetSampleRate": sample_rate, "accessors": [samples],
+              "attenuation": "inverseDistance", "attenuationParameters": [6.0, 1.0], "referenceDistance": 0.5,
+              "reverbFeed": [0], "reverbFeedGain": [-3.0]}
+    speaker = tools.cube("StageSpeaker", 0.25, translation=[-0.8, 1.1, -1.5],
+                         extensions={extension: {"sources": [source]}})
+    gltf["nodes"][named_node(gltf, "StageAnchor")]["children"].append(speaker)
+    gltf["nodes"][named_node(gltf, "ViewerAnchor")]["extensions"][extension] = {"listener": {"id": 0}}
+    gltf["extensions"][extension] = {"reverbs": [
+        {"id": 0, "predelay": 0.08, "properties": [{"frequency": 440, "RT60": 0.9, "DSR": 0.5}]},
+    ]}
+    actions = scene_interactivity(gltf)["actions"]
+    for action in actions:
+        if action["type"] == ACTION_MEDIA:
+            action["media"] = tone
+
+
+VARIANTS["audio"] = build_audio
+
+
+def build_ycbcr(gltf, _tools):
+    extension = "MPEG_sampler_YCbCr"
+    gltf["extensionsUsed"].append(extension)
+    gltf["samplers"][0]["extensions"] = {extension: {"ycbcrModel": 2, "ycbcrRange": 1}}
+    texture = gltf["textures"][0]["extensions"]["MPEG_texture_video"]
+    texture["format"] = "VK_FORMAT_G8_B8_R8_3PLANE_420_UNORM"
+    count = VIDEO_W * VIDEO_H * 3 // 2
+    accessor = gltf["accessors"][texture["accessor"]]
+    accessor.update(name="hello_xr screen video (decoded YCbCr 4:2:0)", count=count, type="SCALAR")
+    accessor.pop("normalized")
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    view["byteLength"] = count
+    gltf["buffers"][view["buffer"]]["byteLength"] = 3 * count
+
+
+VARIANTS["ycbcr"] = build_ycbcr
+
+
+def build_ycbcr_nv12(gltf, tools):
+    build_ycbcr(gltf, tools)
+    texture = gltf["textures"][0]["extensions"]["MPEG_texture_video"]
+    texture["format"] = "VK_FORMAT_G8_B8R8_2PLANE_420_UNORM_KHR"
+
+
+VARIANTS["ycbcr_nv12"] = build_ycbcr_nv12
+
+
+def build_ycbcr_bt601(gltf, tools):
+    build_ycbcr(gltf, tools)
+    gltf["samplers"][0]["extensions"]["MPEG_sampler_YCbCr"].update(ycbcrModel=3, ycbcrRange=0)
+    gltf["extensions"]["MPEG_media"]["media"][1]["alternatives"][0]["uri"] = "hello_xr_screen_bt601.mp4"
+
+
+VARIANTS["ycbcr_bt601"] = build_ycbcr_bt601
+
+
+def build(pulse_size, variant=None):
     # --- Binary data in buffer 0 (static geometry), with views and accessors ---
     blob = bytearray()
     buffers = [None]  # buffer 0 filled in at the end
@@ -136,7 +437,9 @@ def build(pulse_size):
     def static_view(data, target):
         while len(blob) % 4:
             blob.append(0)
-        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data), "target": target})
+        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data)})
+        if target is not None:
+            views[-1]["target"] = target
         blob.extend(data)
         return len(views) - 1
 
@@ -152,18 +455,24 @@ def build(pulse_size):
                   "max": [max(r[i] for r in rows) for i in range(len(rows[0]))]}
         return accessor(bufferView=v, componentType=FLOAT, count=len(rows), type=type_, **kw)
 
-    def timed_chain(media, name, frame_bytes, frames, accessor_kw, tracks=None, update_rate=None):
+    def timed_chain(media, name, frame_bytes, frames, accessor_kw, tracks=None, update_rate=None, header_bytes=0):
         """MPEG_media[media] -> circular buffer -> bufferView (one frame) -> timed accessor."""
         circ = {"media": media, "count": frames}
         if tracks is not None:
             circ["tracks"] = tracks
-        buffers.append({"byteLength": frames * frame_bytes,  # max size: `count` frames, no uri
+        buffers.append({"byteLength": frames * (frame_bytes + header_bytes),
                         "extensions": {"MPEG_buffer_circular": circ}})
-        views.append({"buffer": len(buffers) - 1, "byteLength": frame_bytes})
+        view = {"buffer": len(buffers) - 1, "byteLength": frame_bytes}
+        views.append(view)
+        view_index = len(views) - 1
         timed = {"immutable": True}  # no timed accessor information header
         if update_rate is not None:
             timed["suggestedUpdateRate"] = update_rate
-        return accessor(name=name, bufferView=len(views) - 1, extensions={"MPEG_accessor_timed": timed},
+        if header_bytes:
+            view["byteOffset"] = header_bytes
+            views.append({"buffer": view["buffer"], "byteLength": header_bytes})
+            timed["bufferView"] = len(views) - 1
+        return accessor(name=name, bufferView=view_index, extensions={"MPEG_accessor_timed": timed},
                         **accessor_kw)
 
     cpos, cnrm, ccol = cube_mesh_data()
@@ -251,10 +560,12 @@ def build(pulse_size):
         lst.append(item)
         return len(lst) - 1
 
-    def behavior(trigger, acts, activation, control=SEQUENTIAL):
+    def behavior(trigger, acts, activation, control=SEQUENTIAL, *, expression=None, **properties):
         # '#n' = index n in the scene triggers array (see spec-defects: the reference is ambiguous).
-        behaviors.append({"triggers": [trigger], "actions": acts, "triggersCombinationControl": f"#{trigger}",
-                          "triggersActivationControl": activation, "actionsControl": control})
+        trigger_indices = [trigger] if isinstance(trigger, int) else trigger
+        behaviors.append({"triggers": trigger_indices, "actions": acts,
+                          "triggersCombinationControl": f"#{trigger}" if expression is None else expression,
+                          "triggersActivationControl": activation, "actionsControl": control, **properties})
 
     # Squeeze shrinks the hand cube and pulses the controller; release restores it.
     for side, target, body in (("left", left_cube, BODY_HAND_LEFT), ("right", right_cube, BODY_HAND_RIGHT)):
@@ -286,10 +597,7 @@ def build(pulse_size):
         behavior(t, [add(actions, {"type": ACTION_MEDIA, "media": VIDEO_MEDIA, "mediaControl": control})],
                  TRIGGER_ACTIVATE_EACH_ENTER)
 
-    buffers[0] = {"byteLength": len(blob),
-                  "uri": "data:application/octet-stream;base64," + base64.b64encode(bytes(blob)).decode()}
-
-    return {
+    gltf = {
         "asset": {"version": "2.0", "generator": "make_hello_xr_gltf.py (Electric Maple)",
                   "extras": {"source": "OpenXR hello_xr scene", "spec": "ISO/IEC 23090-14:2025"}},
         "extensionsUsed": ["MPEG_anchor", "MPEG_scene_interactivity", "MPEG_media", "MPEG_buffer_circular",
@@ -326,12 +634,25 @@ def build(pulse_size):
         "bufferViews": views,
         "buffers": buffers,
     }
+    if variant is not None:
+        gltf["scenes"][0]["name"] = f"hello_xr_{variant}"
+        VARIANTS[variant](gltf, SceneTools(add, behavior, cube, node, timed_chain, vec_accessor))
+    buffers[0] = {"byteLength": len(blob),
+                  "uri": "data:application/octet-stream;base64," + base64.b64encode(bytes(blob)).decode()}
+    return gltf
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "hello_xr.gltf"
+    parser = argparse.ArgumentParser(description="Generate the hello_xr reference scene or a variant.")
+    parser.add_argument("--variant", choices=sorted(VARIANTS) if VARIANTS else None, metavar="NAME")
+    parser.add_argument("output", nargs="?")
+    args = parser.parse_args()
+    if args.variant is not None and args.variant not in VARIANTS:
+        parser.error(f"unknown variant: {args.variant}")
+    default_name = "hello_xr" if args.variant is None else f"hello_xr_{args.variant}"
+    out = args.output or f"{default_name}.gltf"
     pulse = os.path.join(os.path.dirname(os.path.abspath(out)), PULSE_FILE)
     with open(out, "w") as f:
-        json.dump(build(os.path.getsize(pulse)), f, indent=2)
+        json.dump(build(os.path.getsize(pulse), args.variant), f, indent=2)
         f.write("\n")
     print(f"wrote {out}")

@@ -117,3 +117,16 @@ Not covered by any scene:
 # Questions or Comments
 
 If you have any questions, please submit an issue.
+
+### Hello XR extension variants
+
+| Scene | Demonstrates |
+|---|---|
+| [hello_xr_inputs](hello_xr/hello_xr_inputs.gltf) | Controller inputs, six activation modes, Boolean trigger combinations, priority, and delay. |
+| [hello_xr_triggers](hello_xr/hello_xr_triggers.gltf) | Scene and node collision, proximity and visibility, with animation and controller manipulation. |
+| [hello_xr_anchors](hello_xr/hello_xr_anchors.gltf) | Floor footprint, unscaled and scaled alignment, optional viewer anchoring, and anchor actions. |
+| [hello_xr_haptics](hello_xr/hello_xr_haptics.gltf) | Haptic actions from controller input and spatial triggers, with a haptic-material cube and autoplay. |
+| [hello_xr_audio](hello_xr/hello_xr_audio.gltf) | Mono AAC stage source with inverse-distance attenuation, a VIEW listener and root-level reverb. |
+| [hello_xr_ycbcr](hello_xr/hello_xr_ycbcr.gltf) | A three-plane 4:2:0 video texture using the BT.709 narrow-range sampler. |
+| [hello_xr_ycbcr_nv12](hello_xr/hello_xr_ycbcr_nv12.gltf) | A two-plane NV12 video texture using the BT.709 narrow-range sampler. |
+| [hello_xr_ycbcr_bt601](hello_xr/hello_xr_ycbcr_bt601.gltf) | A three-plane 4:2:0 video texture using the BT.601 full-range sampler and a matching H.264 encode. |
